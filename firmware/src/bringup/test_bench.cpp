@@ -23,7 +23,7 @@ void setup() {
   bringupBegin("calibration bench (CSV stream)");
   i2cBegin();
   printResult(anemo.begin(), F("AS5600"));
-  printResult(temp.begin(), F("TMP102"));
+  printResult(temp.begin(), F("DS18B20"));
   power.begin();
   const bool saved = calib.load();
   LOG.print(saved ? F("Saved calibration: gain ") : F("No saved calibration, defaults: gain "));

@@ -1,13 +1,11 @@
 // Test 2: I2C bus. Lists every chip answering on SDA PA15 / SCL PB15, every 5 s,
 // so you can plug and unplug the sensors and see them appear.
-// Expected: 0x36 = AS5600 (vane), 0x48 = TMP102 (temperature, ADD0 on GND).
+// Expected: 0x36 = AS5600 (vane). 
 #include "bringup.h"
 
 static const char* nameOf(uint8_t addr) {
   switch (addr) {
     case AS5600_I2C_ADDR: return "AS5600 angle sensor";
-    case 0x48: case 0x49: case 0x4A: case 0x4B:
-      return addr == TEMP_I2C_ADDR ? "TMP102 temperature" : "TMP102 at the WRONG address (check ADD0, see config.h)";
     default: return "unknown chip";
   }
 }
@@ -20,7 +18,7 @@ void setup() {
 }
 
 void loop() {
-  bool as5600 = false, tmp102 = false;
+  bool as5600 = false;
   uint8_t found = 0;
   LOG.println(F("\nScanning..."));
   for (uint8_t addr = 1; addr < 127; addr++) {
@@ -33,11 +31,9 @@ void loop() {
       LOG.print(F("  "));
       LOG.println(nameOf(addr));
       as5600 |= (addr == AS5600_I2C_ADDR);
-      tmp102 |= (addr == TEMP_I2C_ADDR);
     }
   }
   if (!found) LOG.println(F("  nothing found"));
   printResult(as5600, F("AS5600 at 0x36"));
-  printResult(tmp102, F("TMP102 at 0x48"));
   delay(5000);
 }

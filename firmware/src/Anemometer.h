@@ -94,7 +94,7 @@ class PulseAnemometer : public Anemometer {
   /**
    * @param reedPin GPIO of the reed switch (other side of the switch on GND)
    * @param powerPin pin powering the AS5600 (NO_PIN if on the 3V3 rail, as on our schematic)
-   * @param wire I2C bus of the AS5600 (shared with the TMP102 temperature sensor)
+   * @param wire I2C bus of the AS5600
    */
   explicit PulseAnemometer(int reedPin, int powerPin = NO_PIN, TwoWire& wire = Wire);
 

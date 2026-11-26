@@ -1,27 +1,28 @@
 #pragma once
-#include <Wire.h>
+#include <Arduino.h>
+#include <OneWire.h>
+#include <DallasTemperature.h>
 #include <stdint.h>
+#include "config.h"
 
 namespace uwsn {
 
 /**
- * @brief Reads the air temperature from the sensor
+ * @brief Reads the air temperature from a DS18B20 (1-Wire bus, one data wire)
  *
- * 12-bit, 0.0625 C per step, +-0.5 C accuracy between -25 and 85 C.
- *
- * To save battery the sensor is kept in shutdown mode (~1 uA) and each read()
- * triggers a single conversion ("one-shot"), so it only works when we ask for a value.
+ * The DS18B20 idles at ~1 uA by itself between conversions: each read() starts one
+ * conversion, waits for it, then reads the result.
  */
 class TemperatureSensor {
  public:
   /**
-   * @param wire I2C bus of the sensor (shared with the AS5600)
+   * @param pin data pin of the 1-Wire bus
    */
-  explicit TemperatureSensor(TwoWire& wire = Wire);
+  explicit TemperatureSensor(uint8_t pin = PIN_TEMP_ONEWIRE);
 
   /**
-   * @brief Checks the sensor answers and puts it in shutdown mode
-   * @returns false if the sensor is not detected
+   * @brief Looks for the sensor on the bus and sets its resolution
+   * @returns false if no answers
    */
   bool begin();
 
@@ -29,26 +30,19 @@ class TemperatureSensor {
    * @brief Starts one conversion, waits for it, reads the result
    * @param tempC the temperature to fill, in degrees C
    *
-   * Blocks for TEMP_CONVERSION_MS (~35 ms), fine since it runs every TEMP_SAMPLE_EVERY_N seconds.
+   * Blocks for about TEMP_CONVERSION_MS.
+   * If the sensor was not found at begin() (bad contact at start-up), it is searched again.
    *
-   * @returns false if the sensor does not answer or gives an implausible value
+   * @returns false if the sensor does not answer, the data is corrupted (CRC) or the
+   *          value is implausible (e.g. -127 C = no answer, 85 C = power-on value)
    */
   bool read(float& tempC);
 
  private:
-  /**
-   * @brief Writes the 2-byte configuration register
-   * @returns false on an I2C error
-   */
-  bool writeConfig(uint8_t msb, uint8_t lsb);
-
-  /**
-   * @brief Reads n consecutive registers starting at reg
-   * @returns false on an I2C error
-   */
-  bool readRegs(uint8_t reg, uint8_t* buf, uint8_t n);
-
-  TwoWire& wire_;
+  OneWire bus_;
+  DallasTemperature sensors_;
+  DeviceAddress addr_;     // 64-bit ROM code of our sensor, found at begin()
+  bool found_ = false;
 };
 
 }  // namespace uwsn

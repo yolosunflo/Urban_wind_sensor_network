@@ -9,8 +9,9 @@
 
 // ---- Hardware: Seeed LoRa-E5 mini (STM32WLE5JC) ----
 // Do NOT use PA4, PA5 (RF switch), PB0 (radio TCXO), PB13 (BOOT button), PA13/PA14 (SWD).
-#define PIN_I2C_SDA        PA15   // I2C2, shared by the AS5600 and the TMP102
+#define PIN_I2C_SDA        PA15   // I2C2, AS5600 only
 #define PIN_I2C_SCL        PB15
+#define PIN_TEMP_ONEWIRE   PB10   // DS18B20 data (1-Wire), TBD: check it is free on the board
 #define PIN_REED           PB4    // reed switch to GND, internal pull-up (any free pin with interrupt)
 #define PIN_ANEMO_POWER    -1     // AS5600 on the 3V3 rail, not power-gated
 #define PIN_BATTERY_ADC    PB3    // ADC input: battery + -> R1 -> PB3 -> R2 -> GND
@@ -78,12 +79,15 @@ static_assert(SAMPLES_PER_BURST <= 65535, "sample counters are uint16");
 #define CALIB_TEMP_LSB_C     0.01f    // int16  -> +-327.67 C
 #define CALIB_EEPROM_ADDR    0        // where the calibration is stored in the emulated EEPROM
 
-// ---- Temperature sensor (SparkFun SEN-13314 = TI TMP102, I2C) ----
-#define TEMP_I2C_ADDR         0x48    // ADD0 on GND (0x49 = VCC, 0x4A = SDA, 0x4B = SCL)
-#define TEMP_CONVERSION_MS    35      // one-shot conversion time (datasheet max)
+// ---- Temperature sensor (DS18B20, 1-Wire, TO-92 package, no breakout board) ----
+// VDD on 3V3, GND, DATA on PIN_TEMP_ONEWIRE + 4.7 kOhm pull-up between DATA and 3V3.
+#define TEMP_RESOLUTION_BITS  10
+#define TEMP_CONVERSION_MS    188     // max conversion time at 10 bits
 #define TEMP_SAMPLE_EVERY_N   10      // read temperature every N wind samples (it changes slowly)
-#define TEMP_MIN_C           -20.0f   // plausible range (outside = sensor fault)
+#define TEMP_MIN_C           -20.0f
 #define TEMP_MAX_C            60.0f
+static_assert(TEMP_RESOLUTION_BITS >= 9 && TEMP_RESOLUTION_BITS <= 12, "DS18B20: 9 to 12 bits");
+static_assert(TEMP_CONVERSION_MS < SAMPLE_PERIOD_MS, "a temperature read must fit in one sample period");
 
 // ---- Stuck-sensor detection (TBD: tune with field data) ----
 #define STUCK_MIN_SPEED_MS   1.0f   // above this speed the vane always moves a little
