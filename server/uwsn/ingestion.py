@@ -14,6 +14,7 @@ import ssl
 from datetime import datetime, timezone
 from typing import Callable, Optional
 
+import certifi
 import paho.mqtt.client as mqtt
 import paho.mqtt.publish as mqtt_publish
 
@@ -32,7 +33,7 @@ class TTNClient:
 
         self._client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
         self._client.username_pw_set(f"{SETTINGS.ttn_app_id}@ttn", SETTINGS.ttn_api_key)
-        self._client.tls_set(cert_reqs=ssl.CERT_REQUIRED)
+        self._client.tls_set(ca_certs=certifi.where(), cert_reqs=ssl.CERT_REQUIRED)  # certifi: works on every Python install
         self._client.reconnect_delay_set(min_delay=1, max_delay=60)
         self._client.on_connect = self._on_connect
         self._client.on_disconnect = self._on_disconnect
@@ -149,5 +150,5 @@ def send_downlink(device_id: str, payload: bytes, port: int = SETTINGS.downlink_
     mqtt_publish.single(topic, ttn_downlink_message(payload, port), qos=1,
                         hostname=SETTINGS.ttn_host, port=SETTINGS.ttn_port,
                         auth={"username": f"{SETTINGS.ttn_app_id}@ttn", "password": SETTINGS.ttn_api_key},
-                        tls={})              # TLS with the system's certificates
+                        tls={"ca_certs": certifi.where()})   # TLS with certifi's certificates
     log.info("Downlink queued for %s on port %d: %s", device_id, port, payload.hex())

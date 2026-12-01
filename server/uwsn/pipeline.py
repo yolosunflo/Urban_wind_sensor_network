@@ -23,4 +23,9 @@ class Pipeline:
         except ValueError as e:
             log.warning("bad payload from %s: %s", up.device_id, e)
             return
-        self.repo.save_measurement(self.validator.validate(m))
+        m = self.validator.validate(m)
+        self.repo.save_measurement(m)
+        log.info("stored %s seq %d: %.2f m/s (gust %.2f), %.0f deg, %s, %.2f V, rssi %s, flags: %s",
+                 m.device_id, m.seq, m.mean_speed_ms, m.gust_ms, m.mean_dir_deg,
+                 "no temp" if m.temp_c is None else f"{m.temp_c:.2f} C", m.battery_v,
+                 up.rssi, m.flags.name if m.flags else "OK")
