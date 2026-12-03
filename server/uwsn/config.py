@@ -11,7 +11,12 @@ class Settings:
     ttn_app_id: str = os.getenv("TTN_APP_ID", "")
     ttn_api_key: str = os.getenv("TTN_API_KEY", "")
 
-    db_path: str = os.getenv("UWSN_DB", "uwsn.sqlite")
+    DATABASES = {
+        "fake":  "fake.sqlite",    # the fake data that doesn't evolve
+        "live":  "live.sqlite",    # live tests with the Wio
+        "final": "final.sqlite",   # the real measurements at the end
+    }
+    db_path: str = DATABASES[os.getenv("UWSN_MODE", "live")]
 
     # Payload scaling: MUST match firmware/include/config.h
     speed_lsb_ms: float = 0.01

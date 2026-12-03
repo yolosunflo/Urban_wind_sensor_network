@@ -36,7 +36,7 @@ Check: TTN → *Applications* → `uwsn-app` → `node-1` → *Live data*.
 
 ## 3. Server, on your computer
 
-Once:
+Only once:
 ```
 cd server
 python3 -m venv .venv
@@ -49,7 +49,7 @@ Each time (3 terminals, each starting with `cd server` and `source .venv/bin/act
 
 | Terminal | Command |
 |---|---|
-| 1. server | `export TTN_APP_ID="uwsn-app"` + `export TTN_API_KEY="<team key>"`, then `python main.py` |
+| 1. server | `export TTN_APP_ID="uwsn-app"` + `export TTN_API_KEY="NNSXS.BDS5V3ZKEQQXKLDW6ZGK7AR2UOYAMPX2EGNH4XA.H6XTRDQTVUMVNTGXL77C7VMR2ZIBAWBS4B7O34DV7GUNET32HV2A"`, then `python main.py` |
 | 2. Wio | `pio device monitor -b 9600 --eol CRLF --echo` |
 | 3. dashboard (optional) | `streamlit run uwsn/dashboard/app.py` |
 
