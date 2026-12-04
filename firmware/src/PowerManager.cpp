@@ -20,6 +20,12 @@ float PowerManager::readBatteryV() const {
 
 bool PowerManager::isLow() const { return readBatteryV() < LOW_BATTERY_V; }
 
-void PowerManager::deepSleep(uint32_t ms) { LowPower.deepSleep(ms); }
+void PowerManager::deepSleep(uint32_t ms) {
+#if USE_DEEP_SLEEP
+  LowPower.deepSleep(ms);
+#else
+  delay(ms);          // desk tests: stay awake (see USE_DEEP_SLEEP in config.h)
+#endif
+}
 
 }  // namespace uwsn

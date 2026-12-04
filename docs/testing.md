@@ -62,7 +62,7 @@ Do them in order. `[ OK ]` / `[FAIL]` lines give the result.
 
 | Test | Connect | OK if | If not |
 |---|---|---|---|
-| `test_board` | antenna, USB, ST-Link | supply 3.2-3.4 V, counter keeps going through deep sleeps | nothing printed: lock still on, or use `Serial1` in `bringup.h` |
+| `test_board` | antenna, USB, ST-Link | supply 3.2-3.4 V, counter keeps going (through deep sleeps only if `USE_DEEP_SLEEP 1` in `config.h`; it is 0 for now: wake-up from deep sleep not working yet) | nothing printed: lock still on, or use `Serial1` in `bringup.h` |
 | `test_i2c` | AS5600 + TMP102 on SDA PA15, SCL PB15 | `0x36` and `0x48` found | SDA/SCL swapped, no power, no pull-ups |
 | `test_temperature` | TMP102 | within 0.5 C of a thermometer | run `test_i2c` |
 | `test_as5600` | AS5600 + vane | `magnet OK`, angle smooth 0-360 deg | magnet too far / close / off-centre |

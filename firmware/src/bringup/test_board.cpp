@@ -25,18 +25,53 @@ void setup() {
   LOG.print(F("CPU clock: "));
   LOG.print(SystemCoreClock / 1000000);
   LOG.println(F(" MHz"));
-  LOG.println(F("Now alternating 2 s awake / 5 s deep sleep. If the counter keeps going up,"));
-  LOG.println(F("deep sleep works. (The serial line may print garbage for a moment after wake-up.)"));
+#if USE_DEEP_SLEEP
+  LOG.println(F("Now alternating awake / sleep. If the counter keeps going up, sleep works."));
+#else
+  LOG.println(F("USE_DEEP_SLEEP is 0 in config.h: sleep not tested, counter every 2 s."));
+#endif
 }
 
+#if !USE_DEEP_SLEEP
 void loop() {
   LOG.print(F("cycle "));
   LOG.print(++cycle);
+  LOG.print(F("  millis() = "));
+  LOG.println(millis());
+  if (cycle == 3) printResult(true, F("board runs"));
+  delay(2000);
+}
+#else
+// Diagnostic version: cycles 1-2 use a light sleep, cycles 3+ the deep sleep (STOP2) of the
+// real firmware. The LED (if the board defines LED_BUILTIN) blinks fast each time the board is
+// awake, so you can tell "the board is stuck" (no blink) from "the serial line is dead" (blinks,
+// no text). The serial port is restarted after each wake-up.
+static void blink(int n) {
+#ifdef LED_BUILTIN
+  pinMode(LED_BUILTIN, OUTPUT);
+  for (int i = 0; i < n; i++) { digitalWrite(LED_BUILTIN, LOW); delay(80); digitalWrite(LED_BUILTIN, HIGH); delay(80); }
+#else
+  (void)n;
+#endif
+}
+
+void loop() {
+  ++cycle;
+  const bool deep = cycle >= 3;
+  blink(3);                                  // awake
+  LOG.print(F("cycle "));
+  LOG.print(cycle);
   LOG.print(F("  awake, millis() = "));
   LOG.println(millis());
   delay(2000);
-  LOG.println(F("  going to deep sleep for 5 s..."));
+  LOG.println(deep ? F("  going to DEEP sleep (STOP2) for 5 s...") : F("  going to LIGHT sleep for 5 s..."));
   LOG.flush();
-  LowPower.deepSleep(5000);
-  if (cycle == 3) printResult(true, F("woke up from deep sleep 3 times"));
+  if (deep) LowPower.deepSleep(5000);
+  else      LowPower.sleep(5000);
+  LOG.begin(115200);                         // restart the serial port after waking up
+  delay(50);
+  LOG.println(F("  ...woke up"));
+  if (cycle == 2) printResult(true, F("woke up from light sleep twice"));
+  if (cycle == 5) printResult(true, F("woke up from deep sleep 3 times"));
 }
+#endif

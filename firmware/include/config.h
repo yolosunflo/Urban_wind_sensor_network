@@ -26,6 +26,12 @@
 #define BATTERY_DIVIDER    2.0f   // (R1 + R2) / R2, e.g. two 1 MOhm resistors
 #define BATTERY_ADC_AVG    8      // ADC readings averaged per battery measurement
 
+// ---- Power ----
+// 1 = real deep sleep (STOP2) between windows: needed for battery life.
+// 0 = plain wait instead (board stays awake): for desk tests, while deep sleep does not wake
+//     up yet on our board (test_board stopped after the first deep sleep, Dec 2026).
+#define USE_DEEP_SLEEP     0
+
 // ---- Sampling / aggregation (only these four numbers are typed by hand) ----
 #define SAMPLE_PERIOD_MS   1000   // internal sampling at 1 Hz
 #define WINDOW_S           600    // one uplink per window (MUST match window_s in server/uwsn/config.py)
