@@ -1,0 +1,308 @@
+// Arduino Uno R3 - AS5600 (direction) + reed switch (vitesse) + DS18B20 (temperature).
+//
+// Cablage AS5600 (I2C) :
+//   VCC -> 3.3V   GND -> GND   SDA -> A4   SCL -> A5
+//
+// Cablage reed switch (pas de sens, 2 pattes) :
+//   une patte -> pin D2 de la Uno
+//   l'autre   -> GND de la Uno
+//   pas de resistance : on utilise la pull-up interne (INPUT_PULLUP)
+//
+// Cablage DS18B20 (boitier TO-92, face plate vers soi, pattes en bas) :
+//   patte gauche  (GND)  -> GND de la Uno
+//   patte milieu  (DATA) -> pin D3 de la Uno
+//   patte droite  (VDD)  -> 5V de la Uno
+//   resistance 4,7 kOhm entre DATA (D3) et 5V   <- obligatoire (pull-up)
+//
+// Bibliotheques a installer (Outils > Gerer les bibliotheques) :
+//   - "OneWire" (Paul Stoffregen)
+//   - "DallasTemperature" (Miles Burton)
+//
+// Fonctionnement :
+//   - le reed switch est surveille en continu : chaque passage d'aimant = 1 detection,
+//     la LED "L" (pin 13) s'allume tant que le contact est ferme
+//   - l'angle de l'AS5600 et la temperature (avec min / max / echecs) sont affiches
+//     toutes les READ_PERIOD_MS
+//   - la mesure du DS18B20 (~750 ms) est lancee sans attendre, et il n'y a pas de
+//     delay() dans loop() : sinon on raterait des passages d'aimant
+//
+// Moniteur serie : 9600 bauds.
+// Verif temperature : ~20-25 C dans la piece, monte quand on pince le capteur.
+//   -127 C  -> capteur non vu (cablage, pull-up manquante, pattes inversees)
+//     85 C  -> valeur de demarrage : souvent alimentation instable / mauvais contact
+
+#include <Arduino.h>
+#include <Wire.h>
+#include <OneWire.h>
+#include <DallasTemperature.h>
+
+// ---------- Reglages generaux ----------
+#define READ_PERIOD_MS     3000   // periode d'affichage angle + temperature (3 s)
+
+// ---------- Reglages AS5600 ----------
+#define AS5600_I2C_ADDR    0x36   // fixe par la puce
+#define AS5600_STARTUP_MS  10     // temps de reveil de la puce
+#define AS5600_POWER_PIN   -1     // broche qui alimente l'AS5600, -1 si VCC est en direct
+
+// Wio-E5 mini / LoRa-E5 (core STM32) : I2C sur PA15 (SDA) et PB15 (SCL).
+// Sur la Uno, les broches I2C par defaut (A4/A5) sont utilisees.
+#if defined(ARDUINO_ARCH_STM32)
+  #define I2C_SDA_PIN PA15
+  #define I2C_SCL_PIN PB15
+#endif
+
+// Registres AS5600 (datasheet)
+constexpr uint8_t AS5600_REG_STATUS    = 0x0B;
+constexpr uint8_t AS5600_REG_RAW_ANGLE = 0x0C;
+constexpr uint8_t AS5600_STATUS_MD     = 1 << 5;   // aimant detecte
+constexpr uint8_t AS5600_STATUS_ML     = 1 << 4;   // aimant trop faible
+constexpr uint8_t AS5600_STATUS_MH     = 1 << 3;   // aimant trop fort
+
+// ---------- Reglages reed switch ----------
+const int REED_PIN = 2;
+const int LED_PIN  = LED_BUILTIN;                  // = 13
+const unsigned long ANTI_REBOND_MS = 5;            // ignore les rebonds du contact
+
+bool fermePrecedent = false;
+unsigned long dernierChangement = 0;
+unsigned long derniereDetection = 0;
+unsigned long nbDetections = 0;
+
+// ---------- Reglages DS18B20 ----------
+const int ONE_WIRE_PIN = 3;
+const unsigned long DS18B20_CONVERSION_MS = 750;   // duree d'une mesure en 12 bits
+
+OneWire oneWire(ONE_WIRE_PIN);
+DallasTemperature capteurs(&oneWire);
+DeviceAddress adresse;
+
+bool trouve = false;
+bool mesureEnCours = false;
+unsigned long debutMesure = 0;
+float derniereTemp = DEVICE_DISCONNECTED_C;
+bool nouvelleTemp = false;                         // une mesure est arrivee depuis le dernier affichage
+float tMin = 1000, tMax = -1000;
+unsigned long lectures = 0, echecs = 0;
+
+unsigned long dernierAffichage = 0;
+
+// =====================================================================
+// AS5600
+// =====================================================================
+
+// Lit n octets a partir du registre reg
+bool readRegs(uint8_t reg, uint8_t* buf, uint8_t n) {
+  Wire.beginTransmission(AS5600_I2C_ADDR);
+  Wire.write(reg);
+  if (Wire.endTransmission(false) != 0) return false;            // repeated start
+  if (Wire.requestFrom((uint8_t)AS5600_I2C_ADDR, n) != n) return false;
+  for (uint8_t i = 0; i < n; i++) buf[i] = Wire.read();
+  return true;
+}
+
+// Renvoie false si la puce ne repond pas ou si l'aimant est absent
+bool readAngle(uint16_t& angle, uint8_t& status) {
+  if (!readRegs(AS5600_REG_STATUS, &status, 1)) return false;
+  if (!(status & AS5600_STATUS_MD)) return false;
+
+  uint8_t b[2];
+  if (!readRegs(AS5600_REG_RAW_ANGLE, b, 2)) return false;
+  angle = ((b[0] & 0x0F) << 8) | b[1];                           // 12 bits : 0..4095
+  return true;
+}
+
+void afficherAngle() {
+  uint16_t raw;
+  uint8_t status = 0;
+
+  if (readAngle(raw, status)) {
+    float deg = raw * 360.0f / 4096.0f;
+    Serial.print(F("Angle : raw "));
+    Serial.print(raw);
+    Serial.print(F("  = "));
+    Serial.print(deg, 1);
+    Serial.print(F(" deg"));
+    if (status & AS5600_STATUS_ML) Serial.print(F("  (aimant trop faible)"));
+    if (status & AS5600_STATUS_MH) Serial.print(F("  (aimant trop fort)"));
+    Serial.println();
+  } else if (status == 0) {
+    Serial.println(F("Angle : erreur, AS5600 ne repond pas ou pas d'aimant"));
+  } else {
+    Serial.println(F("Angle : erreur, pas d'aimant detecte par l'AS5600"));
+  }
+}
+
+// =====================================================================
+// Reed switch
+// =====================================================================
+
+void surveillerReed() {
+  bool ferme = (digitalRead(REED_PIN) == LOW);   // LOW = contact ferme = aimant proche
+
+  // La LED suit directement l'etat du capteur
+  digitalWrite(LED_PIN, ferme ? HIGH : LOW);
+
+  // Nouvelle detection = passage de ouvert a ferme, en ignorant les rebonds
+  if (ferme != fermePrecedent && millis() - dernierChangement > ANTI_REBOND_MS) {
+    dernierChangement = millis();
+    fermePrecedent = ferme;
+
+    if (ferme) {
+      nbDetections++;
+      Serial.print(F("Reed : aimant detecte ! total = "));
+      Serial.print(nbDetections);
+      if (nbDetections > 1) {
+        Serial.print(F("   (depuis la precedente : "));
+        Serial.print(millis() - derniereDetection);
+        Serial.print(F(" ms)"));
+      }
+      Serial.println();
+      derniereDetection = millis();
+    }
+  }
+}
+
+// =====================================================================
+// DS18B20
+// =====================================================================
+
+void afficherAdresse(const DeviceAddress a) {
+  for (int i = 0; i < 8; i++) {
+    if (a[i] < 16) Serial.print('0');
+    Serial.print(a[i], HEX);
+  }
+}
+
+void lancerMesure() {
+  capteurs.requestTemperatures();      // ne bloque pas (setWaitForConversion(false))
+  mesureEnCours = true;
+  debutMesure = millis();
+}
+
+// Recupere la temperature quand la mesure est finie, puis en relance une
+void gererDS18B20() {
+  if (!trouve) return;
+
+  if (mesureEnCours && millis() - debutMesure >= DS18B20_CONVERSION_MS) {
+    float t = capteurs.getTempC(adresse);
+    lectures++;
+    if (t == DEVICE_DISCONNECTED_C || t == 85.0) {
+      echecs++;
+    } else {
+      tMin = min(tMin, t);
+      tMax = max(tMax, t);
+    }
+    derniereTemp = t;
+    nouvelleTemp = true;
+    mesureEnCours = false;
+  }
+  if (!mesureEnCours) lancerMesure();
+}
+
+void afficherTemperature() {
+  if (!trouve) {
+    Serial.println(F("Temp  : aucun DS18B20 (verifier GND / DATA / VDD et la 4,7k)"));
+    return;
+  }
+  if (!nouvelleTemp) {
+    Serial.println(F("Temp  : mesure en cours..."));
+    return;
+  }
+  nouvelleTemp = false;
+
+  if (derniereTemp == DEVICE_DISCONNECTED_C || derniereTemp == 85.0) {
+    Serial.print(F("Temp  : lecture ratee ("));
+    Serial.print(derniereTemp, 0);
+    Serial.print(F(" C)"));
+  } else {
+    Serial.print(F("Temp  : "));
+    Serial.print(derniereTemp, 2);
+    Serial.print(F(" C   min "));
+    Serial.print(tMin, 2);
+    Serial.print(F("   max "));
+    Serial.print(tMax, 2);
+  }
+  Serial.print(F("   echecs "));
+  Serial.print(echecs);
+  Serial.print('/');
+  Serial.println(lectures);
+}
+
+// =====================================================================
+// Programme principal
+// =====================================================================
+
+void setup() {
+  Serial.begin(9600);
+  while (!Serial && millis() < 3000) {}
+  Serial.println(F("=== AS5600 + reed switch + DS18B20 ==="));
+
+  // --- Reed switch ---
+  pinMode(REED_PIN, INPUT_PULLUP);
+  pinMode(LED_PIN, OUTPUT);
+
+  // --- AS5600 ---
+  if (AS5600_POWER_PIN >= 0) {
+    pinMode(AS5600_POWER_PIN, OUTPUT);
+    digitalWrite(AS5600_POWER_PIN, HIGH);
+  }
+  delay(AS5600_STARTUP_MS);
+
+#if defined(I2C_SDA_PIN)
+  Wire.setSDA(I2C_SDA_PIN);
+  Wire.setSCL(I2C_SCL_PIN);
+#endif
+  Wire.begin();
+
+#if defined(ARDUINO_ARCH_AVR)
+  // Sur la Uno, Wire.begin() active des pull-ups internes vers 5 V sur SDA/SCL.
+  // L'AS5600 etant alimente en 3.3 V, on les coupe : les pull-ups du module
+  // (tirees vers 3.3 V) suffisent et la puce ne recoit pas de 5 V sur ses broches.
+  digitalWrite(SDA, LOW);
+  digitalWrite(SCL, LOW);
+#endif
+
+  Wire.beginTransmission(AS5600_I2C_ADDR);
+  if (Wire.endTransmission() == 0) {
+    Serial.println(F("AS5600 trouve a 0x36"));
+  } else {
+    Serial.println(F("AS5600 NON trouve - verifier le cablage (VCC, GND, SDA, SCL)"));
+  }
+
+  // --- DS18B20 ---
+  capteurs.begin();
+  int n = capteurs.getDeviceCount();
+  Serial.print(F("DS18B20 trouves sur D3 : "));
+  Serial.println(n);
+
+  if (n > 0 && capteurs.getAddress(adresse, 0)) {
+    trouve = true;
+    Serial.print(F("Adresse : "));
+    afficherAdresse(adresse);
+    Serial.println();
+    capteurs.setResolution(adresse, 12);     // 0,0625 C, ~750 ms par mesure
+    capteurs.setWaitForConversion(false);    // ne pas bloquer pendant la mesure
+    lancerMesure();
+  } else {
+    Serial.println(F("-> Aucun DS18B20 : verifier GND / DATA / VDD et la 4,7k"));
+  }
+
+  Serial.println(F("Approche un aimant du reed switch..."));
+  Serial.println();
+}
+
+void loop() {
+  // Le reed switch est verifie a chaque tour de boucle (tres souvent)
+  surveillerReed();
+
+  // Le DS18B20 mesure en tache de fond
+  gererDS18B20();
+
+  // Angle et temperature affiches toutes les READ_PERIOD_MS, sans bloquer la boucle
+  if (millis() - dernierAffichage >= READ_PERIOD_MS) {
+    dernierAffichage = millis();
+    afficherAngle();
+    afficherTemperature();
+    Serial.println();
+  }
+}
