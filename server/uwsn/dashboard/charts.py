@@ -9,12 +9,11 @@ import plotly.colors as pc
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
-# One colour per sensor, the same in every chart (Okabe-Ito based, readable in light and dark).
+# One colour per sensor, the same in every chart (Apple system colours).
 # Grey is reserved for flagged data.
-SENSOR_COLORS = ["#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#D55E00", "#7A5195",
-                 "#B8860B"]
-FLAGGED_COLOR = "#9AA0A6"
-SPEED_SCALE = "Viridis"
+SENSOR_COLORS = ["#0071E3", "#FF9500", "#34C759", "#AF52DE", "#FF2D55", "#5AC8FA", "#8E8E93", "#A2845E"]
+FLAGGED_COLOR = "#AEAEB2"
+SPEED_SCALE = [[0.0, "#DCEBFC"], [0.25, "#8BBBF4"], [0.5, "#2F7FE3"], [0.75, "#005BB8"], [1.0, "#002A5C"]]
 _M_PER_DEG = 111_320.0
 
 
@@ -59,55 +58,68 @@ def _arrow_lines(rows: pd.DataFrame, arrow_len_m: float):
     return lats, lons
 
 
-def sensor_map(summary: pd.DataFrame, dark: bool = False, height: int = 460) -> go.Figure:
-    """One marker per sensor: colour = mean speed, arrow = where the wind blows TO.
+# swisstopo SWISSIMAGE aerial photos (free to use, credit "© swisstopo"), web-mercator tiles
+SATELLITE_TILES = ("https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/"
+                   "{z}/{x}/{y}.jpeg")
+OFFLINE_COLOR = "#9AA0A6"
+# A built-in style (it brings the label fonts) with the aerial photo laid over its whole base map
+SATELLITE_LAYERS = [dict(below="traces", sourcetype="raster", source=[SATELLITE_TILES],
+                         sourceattribution="© swisstopo")]
 
-    summary: index device_id, columns site, lat, lon, mean_speed, direction, max_gust,
-    availability. Sensors without position are left out; sensors without data are grey."""
-    s = summary.dropna(subset=["lat", "lon"])
+
+def campus_map(now: pd.DataFrame, selected: str | None = None, height: int = 560,
+               zoom: float | None = None) -> go.Figure:
+    """Satellite map with one clickable marker per sensor.
+
+    now: index device_id, columns lat, lon, label, speed (latest m/s), direction (latest, wind FROM),
+    online (bool). Colour = latest wind speed (grey when offline), arrow = where the wind blows TO.
+    Every marker carries its device_id in customdata, so a click tells which sensor was picked."""
+    s = now.dropna(subset=["lat", "lon"])
     fig = go.Figure()
     if s.empty:
         return fig
-    lat_c, lon_c, zoom, extent_m = _fit_view(s["lat"].tolist(), s["lon"].tolist(), height_px=height)
-    ink = "#F1F5F9" if dark else "#1E293B"
+    lat_c, lon_c, fit_zoom, _ = _fit_view(s["lat"].tolist(), s["lon"].tolist(), width_px=900,
+                                          height_px=height)
+    zoom = zoom or float(np.clip(fit_zoom + 0.5, 3, 17.2))     # campus scale: closer than the city map
+    live = s[s["online"] & s["speed"].notna()]
+    off = s.drop(live.index)
+    ids = lambda df: list(df.index)                                    # noqa: E731
+    keep = dict(unselected=dict(marker=dict(opacity=1)))    # a click must not fade the other sensors
 
-    arrow_len = 0.15 * extent_m
-    lats, lons = _arrow_lines(s.dropna(subset=["direction"]), arrow_len)
-    fig.add_trace(go.Scattermap(lat=lats, lon=lons, mode="lines", line=dict(width=3, color=ink),
+    # arrows: fixed length on the ground, so they keep their size relative to the buildings
+    lats, lons = _arrow_lines(live.dropna(subset=["direction"]), 70)
+    fig.add_trace(go.Scattermap(lat=lats, lon=lons, mode="lines", line=dict(width=3, color="white"),
                                 hoverinfo="skip", showlegend=False))
-
-    def custom(df):
-        return np.column_stack([
-            df.index, df["site"], df["mean_speed"].round(2), df["direction"].round(0),
-            df["max_gust"].round(1), (100 * df["availability"]).round(0)])
-
-    template = ("<b>%{customdata[0]}</b> %{customdata[1]}<br>"
-                "Mean speed: %{customdata[2]} m/s<br>Wind from: %{customdata[3]}°<br>"
-                "Max gust: %{customdata[4]} m/s<br>Availability: %{customdata[5]}%<extra></extra>")
-    with_data = s.dropna(subset=["mean_speed"])
-    if not with_data.empty:
-        cmax = max(2.0, math.ceil(with_data["mean_speed"].max()))
+    if selected in s.index:                                              # halo around the open sensor
+        r = s.loc[[selected]]
+        fig.add_trace(go.Scattermap(lat=r["lat"], lon=r["lon"], mode="markers", hoverinfo="skip",
+                                    marker=dict(size=48, color="white", opacity=0.45), showlegend=False,
+                                    customdata=ids(r), **keep))
+    fig.add_trace(go.Scattermap(lat=s["lat"], lon=s["lon"], mode="markers", hoverinfo="skip",
+                                marker=dict(size=30, color="white"), showlegend=False, customdata=ids(s), **keep))
+    hover = "<b>%{text}</b><br>%{customdata[1]}<extra></extra>"
+    if not live.empty:
+        cmax = max(4.0, math.ceil(live["speed"].max()))
         fig.add_trace(go.Scattermap(
-            lat=with_data["lat"], lon=with_data["lon"], mode="markers+text",
-            marker=dict(size=20, color=with_data["mean_speed"], colorscale=SPEED_SCALE,
-                        cmin=0, cmax=cmax, opacity=1,
-                        colorbar=dict(title=dict(text="Mean speed<br>(m/s)"), thickness=12,
-                                      len=0.6, x=0.99, xanchor="right", y=0.5)),
-            text=[short_id(i) for i in with_data.index], textposition="bottom right",
-            textfont=dict(size=12, color=ink), customdata=custom(with_data),
-            hovertemplate=template, showlegend=False))
-    no_data = s[s["mean_speed"].isna()]
-    if not no_data.empty:
+            lat=live["lat"], lon=live["lon"], mode="markers", showlegend=False,
+            marker=dict(size=22, color=live["speed"], colorscale=SPEED_SCALE, cmin=0, cmax=cmax,
+                        colorbar=dict(title=dict(text="Wind now<br>(m/s)", font=dict(color="#111")),
+                                      thickness=10, len=0.45, x=0.985, xanchor="right", y=0.04,
+                                      yanchor="bottom", bgcolor="rgba(255,255,255,0.85)",
+                                      tickfont=dict(color="#111"), outlinewidth=0)),
+            text=live["label"],
+            customdata=np.column_stack([live.index, live["speed"].map(lambda v: f"{v:.1f} m/s now")]),
+            hovertemplate=hover, **keep))
+    if not off.empty:
         fig.add_trace(go.Scattermap(
-            lat=no_data["lat"], lon=no_data["lon"], mode="markers+text",
-            marker=dict(size=20, color=FLAGGED_COLOR), text=[short_id(i) for i in no_data.index],
-            textposition="bottom right", textfont=dict(size=12, color=ink),
-            hovertemplate="<b>%{text}</b>: no usable data in this period<extra></extra>",
-            showlegend=False))
+            lat=off["lat"], lon=off["lon"], mode="markers", showlegend=False,
+            marker=dict(size=22, color=OFFLINE_COLOR), text=off["label"],
+            customdata=np.column_stack([off.index, ["offline"] * len(off)]), hovertemplate=hover))
     fig.update_layout(
-        map=dict(style="carto-darkmatter" if dark else "carto-positron",
-                 center=dict(lat=lat_c, lon=lon_c), zoom=zoom),
-        margin=dict(l=0, r=0, t=0, b=0), height=height)
+        map=dict(style="carto-positron", layers=SATELLITE_LAYERS, center=dict(lat=lat_c, lon=lon_c),
+                 zoom=zoom),
+        margin=dict(l=0, r=0, t=0, b=0), height=height, clickmode="event+select",
+        uirevision="campus")                    # keep the user's pan and zoom when the page reruns
     return fig
 
 
@@ -126,7 +138,7 @@ def sensor_map_animated(steps: pd.DataFrame, positions: pd.DataFrame, step_hours
     slider_px = 90
     lat_c, lon_c, zoom, extent_m = _fit_view(pos["lat"].tolist(), pos["lon"].tolist(),
                                              height_px=height - slider_px)
-    ink = "#F1F5F9" if dark else "#1E293B"
+    ink = "#F1F5F9" if dark else "#1E293B"             # slider and button text
     arrow_len = 0.15 * extent_m
     cmax = max(2.0, math.ceil(steps["mean_speed_ms"].max()))
     by_step = {t: g.set_index("device_id") for t, g in steps.groupby("step_ts")}
@@ -160,20 +172,18 @@ def sensor_map_animated(steps: pd.DataFrame, positions: pd.DataFrame, step_hours
                                data=[go.Scattermap(**snap["arrows"]), go.Scattermap(**snap["data"]),
                                      go.Scattermap(**snap["missing"])]))
     first = snapshot(times[0])           # the map starts at the beginning, so Play runs straight away
-    fig.add_trace(go.Scattermap(**first["arrows"], mode="lines", line=dict(width=3, color=ink),
+    fig.add_trace(go.Scattermap(**first["arrows"], mode="lines", line=dict(width=3, color="white"),
                                 hoverinfo="skip", showlegend=False))
     fig.add_trace(go.Scattermap(
-        lat=first["data"]["lat"], lon=first["data"]["lon"], mode="markers+text", showlegend=False,
+        lat=first["data"]["lat"], lon=first["data"]["lon"], mode="markers", showlegend=False,
         marker=dict(size=20, colorscale=SPEED_SCALE, cmin=0, cmax=cmax, opacity=1,
                     color=first["data"]["marker"]["color"],
                     colorbar=dict(title=dict(text="Mean speed<br>(m/s)"), thickness=12, len=0.6,
                                   x=0.99, xanchor="right", y=0.5)),
-        text=first["data"]["text"], textposition="bottom right", textfont=dict(size=12, color=ink),
-        customdata=first["data"]["customdata"], hovertemplate=hover))
+        text=first["data"]["text"], customdata=first["data"]["customdata"], hovertemplate=hover))
     fig.add_trace(go.Scattermap(
-        **first["missing"], mode="markers+text", showlegend=False,
-        marker=dict(size=20, color=FLAGGED_COLOR), textposition="bottom right",
-        textfont=dict(size=12, color=ink),
+        **first["missing"], mode="markers", showlegend=False,
+        marker=dict(size=20, color=FLAGGED_COLOR),
         hovertemplate="<b>%{text}</b>: no usable data in this step<extra></extra>"))
     fig.frames = frames
 
@@ -183,8 +193,8 @@ def sensor_map_animated(steps: pd.DataFrame, positions: pd.DataFrame, step_hours
 
     invisible = "rgba(0,0,0,0)"
     fig.update_layout(
-        map=dict(style="carto-darkmatter" if dark else "carto-positron",
-                 center=dict(lat=lat_c, lon=lon_c), zoom=zoom),
+        map=dict(style="carto-positron", layers=SATELLITE_LAYERS, center=dict(lat=lat_c, lon=lon_c),
+                 zoom=min(zoom, 17.0)),
         margin=dict(l=0, r=0, t=0, b=slider_px), height=height,
         updatemenus=[dict(
             type="buttons", direction="left", x=0, xanchor="left", y=-0.01, yanchor="top",
