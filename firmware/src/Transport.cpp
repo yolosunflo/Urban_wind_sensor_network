@@ -1,6 +1,11 @@
 #include "Transport.h"
 #include "config.h"
-#include "secrets.h"     // JOIN_EUI, DEV_EUI, APP_KEY, NWK_KEY (from the TTN console)
+// Keys (JOIN_EUI, DEV_EUI, APP_KEY) and NODE_ID are in config.h. Shown in the build output:
+#if NODE_ID == 2
+#pragma message "UWSN: this build joins TTN as node-2"
+#elif NODE_ID == 3
+#pragma message "UWSN: this build joins TTN as node-3"
+#endif
 #include <Arduino.h>
 #include <RadioLib.h>
 #include <string.h>
@@ -32,7 +37,8 @@ bool    dlPending = false;
 bool LoRaWANTransport::begin() {
   radio.setRfSwitchTable(rfswitchPins, rfswitchTable);
   if (radio.begin() != RADIOLIB_ERR_NONE) return false;
-  if (node.beginOTAA(JOIN_EUI, DEV_EUI, NWK_KEY, APP_KEY) != RADIOLIB_ERR_NONE) return false;
+  // LoRaWAN 1.0.x: the network key is the same as the AppKey
+  if (node.beginOTAA(JOIN_EUI, DEV_EUI, APP_KEY, APP_KEY) != RADIOLIB_ERR_NONE) return false;
   return join();
 }
 

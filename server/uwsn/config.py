@@ -1,4 +1,5 @@
-"""Central configuration. Secrets come from environment variables, never from git."""
+"""Central configuration. The TTN app ID and API key have team defaults here (private repo,
+prototype); an environment variable TTN_APP_ID / TTN_API_KEY still overrides them."""
 import os
 from dataclasses import dataclass
 
@@ -8,8 +9,8 @@ class Settings:
     # TTN (The Things Network) MQTT
     ttn_host: str = os.getenv("TTN_HOST", "eu1.cloud.thethings.network")
     ttn_port: int = 8883
-    ttn_app_id: str = os.getenv("TTN_APP_ID", "")
-    ttn_api_key: str = os.getenv("TTN_API_KEY", "")
+    ttn_app_id: str = os.getenv("TTN_APP_ID", "uwsn-app")   # team TTN application (prototype: shared on purpose)
+    ttn_api_key: str = os.getenv("TTN_API_KEY", "NNSXS.BDS5V3ZKEQQXKLDW6ZGK7AR2UOYAMPX2EGNH4XA.H6XTRDQTVUMVNTGXL77C7VMR2ZIBAWBS4B7O34DV7GUNET32HV2A")
 
     DATABASES = {
         "fake":  "fake.sqlite",    # the fake data that doesn't evolve

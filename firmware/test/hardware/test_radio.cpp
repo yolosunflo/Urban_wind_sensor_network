@@ -1,4 +1,4 @@
-// Test 7: LoRaWAN radio, with the real LoRaWANTransport (needs include/secrets.h and the
+// Test 7: LoRaWAN radio, with the real LoRaWANTransport (keys + NODE_ID in include/config.h, and the
 // antenna). Joins TTN, then sends a FAKE but valid uplink every 60 s (fake sensor values,
 // so it works with no sensor connected), and prints any downlink it receives.
 // Check:
@@ -22,7 +22,7 @@ static uint16_t seq = 0;
 void setup() {
   bringupBegin("LoRaWAN radio");
   power.begin();
-  LOG.println(F("Joining TTN..."));
+  LOG.println(F("Joining TTN as " NODE_NAME "..."));
   printResult(radio.begin(), F("join"));
 }
 

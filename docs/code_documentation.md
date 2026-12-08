@@ -20,7 +20,7 @@ Details of each class and function are in the comments of the files themselves.
 
 ```
 NODE (C++)                                              SERVER (Python)
-reed pulses + AS5600 angle + TMP102                     TTN -> MQTT -> TTNClient -> Decoder
+reed pulses + AS5600 angle + DS18B20                    TTN -> MQTT -> TTNClient -> Decoder
  -> Calibration -> Aggregator (one burst per window)        -> Validator -> Repository (SQLite)
  -> PayloadCodec (14 bytes) -> LoRaWAN  --> gateway -->     -> Analyzer -> Dashboard / CSV export
 
@@ -31,18 +31,17 @@ calibration downlink (9 bytes, port 2)  <-- TTN <-- send_downlink() <-- Calibrat
 
 | File | Role |
 |---|---|
-| `include/config.h` | every constant: pins, timing, thresholds, payload scaling. Nothing is hard-coded elsewhere |
+| `include/config.h` | every constant: which node (`NODE_ID`) and its TTN keys, pins, timing, thresholds, payload scaling. Nothing is hard-coded elsewhere |
 | `include/types.h` | data structures and quality flags |
-| `include/secrets.h` | TTN keys (copied from `secrets.example.h`, never committed) |
 | `Anemometer` | reads the reed pulses and the AS5600 angle (the analog driver is kept for reference only) |
-| `TemperatureSensor` | reads the TMP102, one conversion on demand to save battery |
+| `TemperatureSensor` | reads the DS18B20 (1-Wire), one conversion on demand to save battery |
 | `Calibration` | raw values -> m/s, degrees, C; keeps the parameters in flash |
 | `Aggregator` | one burst of samples -> one summary (means, gust, std, flags), with running sums so no buffer in RAM |
 | `PayloadCodec` | summary -> 14 bytes; decodes the calibration downlinks |
 | `Transport` | LoRaWAN with RadioLib: join, send, receive downlinks |
 | `PowerManager` | battery voltage and deep sleep |
 | `main.cpp` | the program loop (below) |
-| `src/bringup/` | hardware test programs, one per component (see `docs/testing.md`) |
+| `test/hardware/` | hardware test programs, one per component, run on the Wio (see `firmware/test/README.md`) |
 | `test/test_native/` | unit tests run on the computer |
 | `tools/node_sim.cpp` | the node code with fake sensors, used by the end-to-end test |
 
@@ -74,7 +73,7 @@ The node has no clock: its calibration only changes when the server sends a down
 | `uwsn/dashboard/` | Streamlit web page: `streamlit run uwsn/dashboard/app.py` |
 | `scripts/register_sensors.py` | stores where each node is (for the map) |
 | `scripts/seed_fake_data.py` | fills a database with fake data to try the dashboard |
-| `tests/` | the tests (see `docs/testing.md`) |
+| `tests/` | the server tests: `python -m pytest` |
 
 ## 5. Payload format
 

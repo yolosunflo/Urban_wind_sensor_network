@@ -1,5 +1,5 @@
 #pragma once
-// Shared by the hardware tests in this folder (see docs/testing.md).
+// Shared by the hardware tests in this folder (see firmware/test/README.md).
 // Each test is a small program of its own: flash it with  pio run -e <test> -t upload
 // and read it with  pio device monitor.
 #include <Arduino.h>

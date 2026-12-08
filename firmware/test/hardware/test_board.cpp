@@ -1,4 +1,4 @@
-// Test 1: the board alone (nothing else connected except the antenna, see docs/testing.md).
+// Test 1: the board alone (nothing else connected except the antenna, see firmware/test/README.md).
 // Checks: the program runs, the serial monitor works, the supply voltage is right,
 // and deep sleep wakes up again (needed by the real firmware).
 #include "bringup.h"

@@ -1,6 +1,26 @@
 #pragma once
 #include <stdint.h>
 
+// ---- Which board are you about to flash? (the ONLY line to change between boards) ----
+#define NODE_ID            2      // 2 = node-2, 3 = node-3 (TTN end device names)
+
+// ---- LoRaWAN keys (TTN: uwsn-app -> End devices -> node-x -> Overview) ----
+static const uint64_t JOIN_EUI = 0x526973696E674846;   // also called AppEUI, same for all our nodes
+#if NODE_ID == 2
+#define NODE_NAME          "node-2"
+static const uint64_t DEV_EUI  = 0x2CF7F12082600606;
+static const uint8_t  APP_KEY[] = { 0x66, 0x0E, 0xF7, 0xB4, 0x0F, 0xA0, 0xA4, 0x6C,
+                                    0x95, 0xEE, 0x71, 0xA4, 0xB3, 0xCA, 0x2F, 0xE8 };
+#elif NODE_ID == 3
+#define NODE_NAME          "node-3"
+static const uint64_t DEV_EUI  = 0x2CF7F12082600704;
+static const uint8_t  APP_KEY[] = { 0xB4, 0x8A, 0xD5, 0xD0, 0xBD, 0xE5, 0x91, 0x8F,
+                                    0xB3, 0x1E, 0xA1, 0x97, 0x3C, 0x5E, 0x71, 0x05 };
+#else
+#error "NODE_ID must be 2 or 3 (config.h). New node: register it in TTN, add a branch here."
+#endif
+// LoRaWAN 1.0.x: the network key is the same as APP_KEY (see Transport.cpp)
+
 // ---- Anemometer selection ----
 // We only use our own anemometer (ANEMO_PULSE). The analog driver is kept for reference.
 #define ANEMO_ANALOG       1      // two analog voltage outputs (speed + vane)
@@ -11,10 +31,10 @@
 // Do NOT use PA4, PA5 (RF switch), PB0 (radio TCXO), PB13 (BOOT button), PA13/PA14 (SWD).
 #define PIN_I2C_SDA        PA15   // I2C2, AS5600 only
 #define PIN_I2C_SCL        PB15
-#define PIN_TEMP_ONEWIRE   PB10   // DS18B20 data (1-Wire), TBD: check it is free on the board
-#define PIN_REED           PB4    // reed switch to GND, internal pull-up (any free pin with interrupt)
+#define PIN_TEMP_ONEWIRE   PB10   // DS18B20 data (1-Wire), marked D10 on the board
+#define PIN_REED           PB4    // marked A4 on the board; reed switch to GND, internal pull-up (any free pin with interrupt)
 #define PIN_ANEMO_POWER    -1     // AS5600 on the 3V3 rail, not power-gated
-#define PIN_BATTERY_ADC    PB3    // ADC input: battery + -> R1 -> PB3 -> R2 -> GND
+#define PIN_BATTERY_ADC    PB3    // marked A3 on the board; ADC input: battery + -> R1 -> PB3 -> R2 -> GND
 
 // Analog anemometer only (not wired on our board, kept for reference)
 #define PIN_SPEED_ADC      -1

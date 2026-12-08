@@ -9,7 +9,7 @@ namespace uwsn {
  *
  * Class A: the node can only receive right after it sends. So send() also listens for a
  * downlink and keeps it; pollDownlink() hands it over afterwards.
- * Keys are in secrets.h (copy secrets.example.h, never commit the real one).
+ * Keys and the node identity (NODE_ID) are in config.h.
  */
 class LoRaWANTransport {
  public:

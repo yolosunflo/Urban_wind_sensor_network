@@ -11,7 +11,7 @@ firmware/.vscode/ipch
 # Python virtual environment (recreate with: python3 -m venv .venv && pip install -r requirements.txt)
 .venv/
 venv/
-# local database side files and secrets
+# local database side files
 *.sqlite-journal
 *.sqlite-wal
 *.sqlite-shm

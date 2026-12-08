@@ -1,12 +1,12 @@
 # DOCUMENT 3 — POWER BUDGET AND DUTY CYCLE ANALYSIS
 
 **Project:** Urban Wind Sensor Network  
-**Version:** 1.1 — Preliminary Estimation (aligned with firmware timing)  
+**Version:** 1.2 — Preliminary Estimation (DS18B20, HW-668)  
 **Purpose:** Establish an initial power-consumption estimate to guide future battery selection.
 
 ## 1. Scope and Assumptions
 
-The prototype is powered by an external 3.6 V bench supply instead of a battery. A TPS61023 boost converter generates 5 V for the LoRa-E5 mini, whose onboard regulator provides the 3V3 rail used by the sensors.
+The prototype is powered by an external 3.6 V bench supply instead of a battery (battery not chosen yet). An HW-668 boost module generates 5 V for the LoRa-E5 mini, whose onboard regulator provides the 3V3 rail used by the sensors.
 
 All currents are expressed **as seen at the 3.6 V input**, in line with how TEST-07 measures them.
 
@@ -20,13 +20,13 @@ Timing comes from `firmware/include/config.h` (see Requirements §1.2). Every wi
 | LoRa transmission | 1.2 s per window at 45 mA | assumption |
 | LoRa reception | 2 s per window at 12 mA (calibration downlink arrives here, no extra wake-up) | assumption |
 | MCU sleep current | 15 µA | assumption |
-| MCU duty during burst (sleeps between samples, confirmed) | 5 % of each second at 8 mA | assumption for the awake fraction, to measure |
+| MCU duty during burst | 5 % of each second at 8 mA | assumes the MCU sleeps between samples; **today the firmware waits with `delay()` and deep sleep is disabled (`USE_DEEP_SLEEP 0`), so the real node stays awake**: to fix before TEST-07 |
 | AS5600 supply current | 6.5 mA typical while powered | datasheet value, **to verify** |
 | AS5600 on-time if power-gated | 15 ms per sample (10 ms start-up `AS5600_STARTUP_MS` + read) | assumption |
-| TMP102 | about 1 µA shutdown, 35 ms one-shot every 10th sample: about 0.001 mA average | datasheet order of magnitude |
+| DS18B20 | about 1 mA during a 10-bit conversion (188 ms), 30 conversions per window (every 10th sample), about 0.75 µA standby: 0.0102 mA average | datasheet typical values |
 | Reed switch | internal pull-up about 80 µA while the contact is closed, closed about 12 % of the time: 0.010 mA | assumption |
 | Battery divider | 2 × 1 MΩ across 3.6 V: 0.0018 mA | `BATTERY_DIVIDER` |
-| TPS61023 quiescent current | 20 µA | assumption |
+| HW-668 quiescent current | 0.1 mA | **assumption, to measure**: depends on the module's chip; a power LED on the module would add about 1 mA (remove it) |
 
 These values are preliminary engineering assumptions, not measured component specifications.
 
@@ -57,12 +57,12 @@ The MCU sleeps between samples. The AS5600 is the dominant unknown: `PIN_ANEMO_P
 | LoRa TX (1.2 s) | 0.0900 | 0.0900 |
 | LoRa RX (2 s) | 0.0400 | 0.0400 |
 | AS5600 | 6.5000 | 0.0488 |
-| TMP102 | 0.0010 | 0.0010 |
+| DS18B20 | 0.0102 | 0.0102 |
 | Reed switch pull-up | 0.0100 | 0.0100 |
 | Battery divider | 0.0018 | 0.0018 |
-| TPS61023 quiescent | 0.0200 | 0.0200 |
-| **Total average** | **6.90** | **0.453** |
-| **With 25 % margin** | **8.6** | **0.566** |
+| HW-668 quiescent | 0.1000 | 0.1000 |
+| **Total average** | **6.99** | **0.542** |
+| **With 25 % margin** | **8.7** | **0.678** |
 
 Average current of each state:
 
@@ -80,17 +80,18 @@ The preliminary target is $I_{\text{avg}} < 0.45$ mA.
 
 | Scenario | Average | With margin | Target met? |
 |---|---:|---:|---|
-| A | 6.90 mA | 8.6 mA | No |
-| B | 0.453 mA | 0.566 mA | Borderline without margin, no with margin |
+| A | 6.99 mA | 8.7 mA | No |
+| B | 0.542 mA | 0.678 mA | No |
 
-**The v1.0 estimate (0.216 mA) was obtained with a 2 s active period and without the AS5600.** With the real timing (5-minute burst) and the AS5600 included, the target is not met by the current configuration.
+**The v1.0 estimate (0.216 mA) was obtained with a 2 s active period and without the AS5600.** With the real timing (5-minute burst), the AS5600, the DS18B20 and the HW-668 module, the target is not met by the current configuration. Of the 0.09 mA added in v1.2, 0.08 mA is the assumed HW-668 quiescent current: measuring it is the first thing to do.
 
 Main levers, in order of impact:
 
 1. **AS5600 power** (6.5 mA typical): power-gate it (needs a GPIO or a switch) or use its low-power mode if the reading rate allows.
 2. **MCU awake time per sample** (5 % assumed): shorten I²C reads and processing.
 3. **Burst length (`BURST_S`):** burst-related terms scale with it; this trades sampling statistics for power.
-4. **Reed pull-up:** if the rotor stops with the magnet on the switch, the pull-up draws about 80 µA continuously, which alone is a large part of the budget.
+4. **Boost module:** HW-668 quiescent current and light-load efficiency (and any power LED).
+5. **Reed pull-up:** if the rotor stops with the magnet on the switch, the pull-up draws about 80 µA continuously, which alone is a large part of the budget.
 
 ## 5. Interpretation and Limitations
 
@@ -98,7 +99,7 @@ Main levers, in order of impact:
 - LoRa transmission current depends on transmit power, spreading factor and radio configuration.
 - The LoRa-E5 mini board may consume more than the bare module because of additional board circuitry.
 - Currents are referred to the 3.6 V input without detailed conversion losses. If the board derives 3V3 from the 5 V rail with a linear regulator, input-side currents are about 1.6 times higher ($5/(3.6\times0.85)$ at 85 % boost efficiency).
-- The TPS61023 quiescent current and its efficiency at light load must be confirmed.
+- The HW-668 quiescent current and its efficiency at light load must be measured (chip not confirmed).
 - Gateway consumption is excluded.
 
 ## 6. Power Measurement and Validation
@@ -113,8 +114,8 @@ Targets for comparison:
 
 | Parameter | Value |
 |---|---:|
-| Estimate B (gated AS5600) | 0.453 mA |
-| Estimate A (AS5600 always on) | 6.90 mA |
+| Estimate B (gated AS5600) | 0.542 mA |
+| Estimate A (AS5600 always on) | 6.99 mA |
 | Maximum design target | 0.450 mA |
 
 The measured current, not the estimate, will be used for battery sizing.

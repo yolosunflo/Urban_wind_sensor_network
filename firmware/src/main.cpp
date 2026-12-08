@@ -51,6 +51,11 @@ static void handleDownlink(const uint8_t* buf, size_t len) {
 
 void setup() {
   Serial.begin(115200);
+  const uint32_t t0 = millis();
+  while (!Serial && millis() - t0 < 2000) {}  // give the monitor time to open (USB-C only)
+  Serial.println(F("\n=== UWSN " NODE_NAME " ==="));
+  Serial.print(F("Window ")); Serial.print(WINDOW_S); Serial.print(F(" s, sampling ")); Serial.print(BURST_S);
+  Serial.print(F(" s at ")); Serial.print(1000 / SAMPLE_PERIOD_MS); Serial.println(F(" Hz"));
   Wire.setSDA(PIN_I2C_SDA);                  // I2C2 of the LoRa-E5 mini
   Wire.setSCL(PIN_I2C_SCL);
 
@@ -60,7 +65,8 @@ void setup() {
   if (!sensor.begin())     Serial.println(F("Anemometer not detected"));      // windows will carry Q_SENSOR_FAULT
   if (!tempSensor.begin()) Serial.println(F("Temperature sensor not detected")); // windows will carry Q_TEMP_FAULT
   power.begin();
-  if (!radio.begin())      Serial.println(F("LoRaWAN join failed, retried at each window"));
+  Serial.println(F("Joining TTN..."));
+  Serial.println(radio.begin() ? F("Joined") : F("LoRaWAN join failed, retried at each window"));
 }
 
 void loop() {
@@ -70,6 +76,7 @@ void loop() {
 
   // Sampling burst: SAMPLES_PER_BURST samples, one every SAMPLE_PERIOD_MS
   agg.reset();
+  Serial.print(F("\nSampling for ")); Serial.print(BURST_S); Serial.println(F(" s..."));
   sensor.powerOn();
   uint32_t nextSample = millis();
   for (uint16_t i = 0; i < SAMPLES_PER_BURST; i++) {
@@ -98,7 +105,17 @@ void loop() {
   uint8_t buf[UPLINK_SIZE];
   UplinkFrame frame = PayloadCodec::toFrame(wind_agg, seq++, power.readBatteryV());
   size_t encoded_message = PayloadCodec::encode(frame, buf);
-  if (!radio.send(buf, encoded_message)) Serial.println(F("Uplink failed, window lost"));
+  Serial.print(F("seq ")); Serial.print(frame.seq);
+  Serial.print(F(": ")); Serial.print(wind_agg.meanSpeed_ms, 2);
+  Serial.print(F(" m/s (gust ")); Serial.print(wind_agg.gust_ms, 2);
+  Serial.print(F("), ")); Serial.print(wind_agg.meanDir_deg, 0);
+  Serial.print(F(" deg, "));
+  if (wind_agg.hasTemp) { Serial.print(wind_agg.meanTemp_c, 2); Serial.print(F(" C")); }
+  else Serial.print(F("no temp"));
+  Serial.print(F(", ")); Serial.print(power.readBatteryV(), 2);
+  Serial.print(F(" V, ")); Serial.print(wind_agg.nSamples);
+  Serial.print(F(" samples, flags 0x")); Serial.println(wind_agg.flags, HEX);
+  Serial.println(radio.send(buf, encoded_message) ? F("Sent") : F("Uplink failed, window lost"));
 
   // New calibration from the server?
   uint8_t dl[DOWNLINK_MAX_SIZE];
@@ -109,5 +126,9 @@ void loop() {
   radio.sleep();
   Serial.flush();
   const uint32_t awakeMs = millis() - windowStart;
-  if (awakeMs < WINDOW_MS) power.deepSleep(WINDOW_MS - awakeMs);
+  if (awakeMs < WINDOW_MS) {
+    Serial.print(F("Next window in ")); Serial.print((WINDOW_MS - awakeMs) / 1000); Serial.println(F(" s"));
+    Serial.flush();
+    power.deepSleep(WINDOW_MS - awakeMs);
+  }
 }

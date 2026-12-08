@@ -18,13 +18,13 @@ Each sensor node consists of:
 
 - Custom three-cup anemometer for wind-speed measurement (magnet + reed switch, one pulse per magnet passage).
 - Custom wind vane with AS5600 magnetic angular decoder for wind-direction measurement.
-- SparkFun SEN-13314 (TI TMP102) temperature sensor.
+- DS18B20 digital temperature sensor (1-Wire, bare TO-92, 4.7 kΩ pull-up).
 - Seeed LoRa-E5 mini (STM32WLE5JC, LoRaWAN built in).
-- TPS61023 boost converter (3.6 V → 5 V).
+- HW-668 boost converter module (3.6 V → 5 V).
 - Battery voltage monitor (resistor divider read by the ADC).
 - External bench power supply during prototype testing.
 
-The network chain is: nodes → LoRaWAN gateway → The Things Network (TTN) → MQTT → Python server (decoding, validation, storage, analysis, dashboard).
+The network chain is: nodes → LoRaWAN gateway (Elecrow ThinkNode G1, 8 channels, SX1302, 868 MHz) → The Things Network (TTN) → MQTT → Python server (decoding, validation, storage, analysis, dashboard).
 
 ### 1.2 Node Timing (reference for all documents)
 
@@ -165,9 +165,9 @@ The rotor must demonstrate repeatable starting at 0.3 m/s under the defined test
 
 | ID | Requirement | Target / Specification | Priority |
 |---|---|---|---|
-| ELE-09 | Temperature sensor | Use a TMP102-based sensor (SparkFun SEN-13314) over I²C | Must |
+| ELE-09 | Temperature sensor | Use a DS18B20 digital sensor over 1-Wire (4.7 kΩ pull-up to 3V3) | Must |
 | ELE-10 | Microcontroller | Use the Seeed LoRa-E5 mini | Must |
-| ELE-11 | Power conversion | Use the TPS61023 boost converter (3.6 V → 5 V) | Must |
+| ELE-11 | Power conversion | Use the HW-668 boost converter module (3.6 V → 5 V) | Must |
 | ELE-12 | Data acquisition | Acquire sensor measurements and process them locally | Must |
 | ELE-13 | Low-power operation | Deep sleep between sampling bursts and uplinks | Must |
 | ELE-14 | Fault detection | Detect missing pulses, disconnected sensors, stuck vane or cups, and invalid readings | Should |
