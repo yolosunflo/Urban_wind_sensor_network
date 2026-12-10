@@ -15,13 +15,7 @@ _COMPONENT = st.components.v2.component(
 )
 
 
-def campus_hero(sensors: list[dict], selected: str | None, online: int, *, key: str = "hero",
-                height: int = 680):
-    """Show the hero. Returns the component result: `.selected` (sensor whose card is open)
-    and `.open` (set for one run when the user presses "Open analysis")."""
-    return _COMPONENT(
-        data={"sensors": sensors, "selected": selected, "online": online, "total": len(sensors),
-              "height": height},
-        key=key, height=height,
-        on_selected_change=lambda: None, on_open_change=lambda: None,
-    )
+def campus_hero(spots: list[dict], *, key: str = "hero", height: int = 680):
+    """Show the hero. `.open` of the result is a device_id for one run when "Open analysis" is pressed."""
+    return _COMPONENT(data={"sensors": spots, "height": height}, key=key, height=height,
+                      on_open_change=lambda: None)

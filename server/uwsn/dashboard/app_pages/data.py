@@ -1,12 +1,14 @@
 """Data: pick sensors, period and resolution, preview the rows, download them as CSV."""
+from datetime import timedelta
+
 import streamlit as st
 
+from uwsn.analysis import Analyzer
 from uwsn.dashboard import common
 from uwsn.export import DataExporter
 
 everything = common.require_data()
-sensors = common.load_sensors()
-sites = sensors.set_index("device_id")["site_description"].to_dict() if not sensors.empty else {}
+labels = common.names(sorted(everything["device_id"].unique()), common.load_sensors())
 
 st.title("Data")
 st.caption("Raw measurements for your own analysis. Times are in UTC.")
@@ -21,22 +23,22 @@ def options():
                    "The flags column says why. Only for 10-min data.")
 
 
-ids, start_day, end_day = common.filter_bar(everything, sites, "dl", extra=options)
+ids, start, end = common.filter_bar(everything, labels, "dl", extra=options)
 resolution = st.session_state.get("dl_resolution") or "10 min"
 include_flagged = st.session_state.get("dl_flagged", True)
 
-start, end = start_day, common.end_exclusive(end_day)
+last = end - timedelta(days=1)
 if resolution == "Hourly":
-    table = common.analyse_hourly(common.load_measurements(ids, start, end, usable_only=True))
+    table = Analyzer(common.load_measurements(ids, start, end, usable_only=True)).hourly()
     csv = table.to_csv(index=False)
 else:
     table = common.load_measurements(ids, start, end, usable_only=not include_flagged)
     csv = DataExporter().csv_text(table)
 
-name = f"uwsn_{start_day:%Y%m%d}_{end_day:%Y%m%d}_{'hourly' if resolution == 'Hourly' else '10min'}.csv"
+name = f"uwsn_{start:%Y%m%d}_{last:%Y%m%d}_{'hourly' if resolution == 'Hourly' else '10min'}.csv"
 with st.container(border=True):
     with st.container(horizontal=True, vertical_alignment="center"):
-        st.markdown(f"**{len(table):,} rows** · {len(ids)} sensors · {start_day:%d %b} – {end_day:%d %b %Y}")
+        st.markdown(f"**{len(table):,} rows** · {len(ids)} sensors · {start:%d %b} – {last:%d %b %Y}")
         st.space("stretch")
         st.download_button("Download CSV", csv.encode(), file_name=name, mime="text/csv",
                            icon=":material/download:", type="primary", disabled=table.empty)
