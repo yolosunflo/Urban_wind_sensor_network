@@ -1,6 +1,6 @@
 // Campus map hero (Streamlit custom component v2).
 // Python sends `data` on every run; the map is built once and then only updated.
-// State "selected" = the sensor whose card is open. Trigger "open" = the user asked for its analysis.
+// Trigger "open" = the user asked for the analysis of one spot.
 
 const MAPLIBRE = "https://esm.sh/maplibre-gl@4.7.1";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -10,14 +10,7 @@ const svg = (paths, size = 16, extra = "") =>
   `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ` +
   `stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${paths}</svg>`;
 const ICON = {
-  wind: '<path d="M12.8 19.6A2 2 0 1 0 14 16H2"/><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"/><path d="M9.8 4.4A2 2 0 1 1 11 8H2"/>',
-  pin: '<path d="M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
-  gust: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
-  calm: '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
-  temp: '<path d="M14 4v10.5a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>',
   battery: '<rect width="16" height="10" x="2" y="7" rx="2"/><path d="M22 11v2"/>',
-  tune: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
-  signal: '<path d="M2 20h.01M7 20v-4M12 20v-8M17 20V8M22 4v16"/>',
   check: '<circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>',
   off: '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>',
   arrow: '<path d="M12 20V4M5 11l7-7 7 7"/>',
@@ -29,11 +22,9 @@ const ICON = {
 const fmt = (v, d = 1) => (v === null || v === undefined || Number.isNaN(v) ? "–" : Number(v).toFixed(d));
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
-const METRICS = {
-  wind: { label: "Wind", get: (s) => s.now?.speed, unit: "m/s", d: 1 },
-  gust: { label: "Gusts", get: (s) => s.now?.gust, unit: "m/s", d: 1 },
-  temp: { label: "Temperature", get: (s) => s.now?.temp, unit: "°C", d: 1 },
-};
+const isHotStill = (s) => s.now?.verdict === "Hot and still";
+const signed = (v) => (v == null ? "–" : `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(1)}`);
+const pct = (v) => fmt(v, 0);
 
 // ---------------------------------------------------------------- aerial close-up of one spot
 function tilePhoto(lat, lon, w, h, z = 19) {
@@ -65,63 +56,45 @@ function sparkline(values, w = 120, h = 34) {
 
 // ---------------------------------------------------------------- the card
 function cardHTML(s) {
-  const badge = s.online
-    ? `<span class="badge"><span class="dot${s.status === "Late" ? " warn" : ""}"></span>${esc(s.status)}</span>`
-    : `<span class="badge"><span class="dot warn"></span>${esc(s.status)}</span>`;
-  const day = s.day;
-  const stat = (icon, v, unit, label) =>
-    `<div class="stat"><div class="ic">${svg(ICON[icon], 15)}</div>
-      <div class="v">${v}<span class="u">${unit}</span></div><div class="l">${label}</div></div>`;
+  const stat = (v, unit, label) =>
+    `<div class="stat"><div class="v">${v}<span class="u">${unit}</span></div><div class="l">${label}</div></div>`;
   const chip = (icon, text, warn = false) => `<span class="chip${warn ? " warn" : ""}">${svg(ICON[icon], 15)}${esc(text)}</span>`;
-  const chips = [
-    chip(s.online ? "check" : "off", s.online ? `Sending, ${s.age}` : `Last message ${s.age}`, !s.online),
-    s.battery !== null ? chip("battery", `Battery ${fmt(s.battery, 2)} V`, s.low_battery) : "",
-    chip("tune", s.calibration_due ? "Calibration due" : `Calibration ${s.calibration.toLowerCase()}`, s.calibration_due),
-    s.received !== null ? chip("signal", `${fmt(s.received, 0)}% received`) : "",
-  ].join("");
+  const ok = s.status === "Online";
   return `
     <div class="card-scroll">
       <div class="photo" role="img" aria-label="Aerial photo of the spot where ${esc(s.name)} is mounted">
         ${tilePhoto(s.lat, s.lon, 360, 150)}<span class="pin"></span><span class="credit">© swisstopo</span>
       </div>
       <div class="body">
-        <div class="title-row"><h2>${esc(s.name)}</h2>${badge}</div>
-        <p class="where">${svg(ICON.pin, 15)}EPFL campus, Lausanne</p>
-        <p class="about">${esc(s.about)}</p>
-        <p class="period">Last 24 hours</p>
+        <h2>${esc(s.name)}</h2>
+        <p class="verdict${isHotStill(s) ? " hot" : s.now ? "" : " none"}"><span class="dot"></span>${esc(s.now?.verdict ?? "No reading")} now</p>
+        <p class="period">Hot and still, last 7 days</p>
         <div class="stats">
-          ${stat("wind", fmt(day?.mean), "m/s", "Mean wind")}
-          ${stat("gust", fmt(day?.max_gust), "m/s", "Top gust")}
-          ${stat("calm", fmt(day?.calm, 0), "%", "Calm time")}
+          ${stat(pct(s.share.day), "%", "of the day")}
+          ${stat(pct(s.share.night), "%", "of the night")}
         </div>
-        <div class="rule"></div>
-        <div class="chips">${chips}</div>
+        <p class="period">Now</p>
+        <div class="stats">
+          ${stat(fmt(s.now?.speed), "m/s", s.now ? `Wind from ${esc(s.now.from)}` : "Wind")}
+          ${stat(fmt(s.now?.temp), "°C", s.now?.warmer == null ? "Temperature" : `${signed(s.now.warmer)} °C vs the others`)}
+        </div>
+        <div class="chips">
+          ${chip(ok ? "check" : "off", ok ? `Sending, ${s.age}` : `Last message ${s.age}`, !ok)}
+          ${s.battery === null ? "" : chip("battery", `${fmt(s.battery, 2)} V`, s.low_battery)}
+        </div>
       </div>
     </div>
     <div class="foot">
-      <div class="spark-wrap"><div class="spark-label">Wind, hour by hour</div>${sparkline(day?.series ?? [])}</div>
+      <div class="spark-wrap"><div class="spark-label">Wind, last 24 h</div>${sparkline(s.series)}</div>
       <button class="cta" type="button">Open analysis<span class="knob">${svg(ICON.chart, 18)}</span></button>
     </div>`;
 }
 
-function bubbleHTML(s) {
-  const cell = (v, unit, label) =>
-    `<div class="cell"><div class="bv">${v}<span class="bu">${unit}</span></div><div class="bl">${label}</div></div>`;
-  if (!s.now) return `<div class="bubble">${cell("–", "", "No reading yet")}</div>`;
-  return `<div class="bubble">
-    ${cell(fmt(s.now.speed), "m/s", "Wind now")}
-    ${cell(esc(s.now.compass), "", "Coming from")}
-    ${cell(fmt(s.now.temp), "°C", "Temperature")}
-  </div>`;
-}
-
-function pinHTML(s, metric) {
-  const m = METRICS[metric];
-  const v = m.get(s);
-  const arrow = s.now && metric !== "temp"
-    ? `<span class="arr" style="transform:rotate(${(s.now.dir + 180) % 360}deg)">${svg(ICON.arrow, 15)}</span>`
-    : `<span class="arr">${svg(ICON[metric === "temp" ? "temp" : "off"], 15)}</span>`;
-  return `<span class="cap">${arrow}${fmt(v, m.d)}<span class="unit">${m.unit}</span></span><span class="stem"></span><span class="base"></span>`;
+function pinHTML(s) {
+  const arrow = s.now?.dir != null
+    ? `<span class="arr" style="transform:rotate(${(s.now.dir + 180) % 360}deg)">${svg(ICON.arrow, 15)}</span>` : "";
+  return `<span class="cap">${arrow}<span>${esc(s.now?.verdict ?? "No reading")}<span class="unit">${
+    s.now ? `${fmt(s.now.speed)} m/s, ${signed(s.now.warmer)} °C` : esc(s.name)}</span></span></span><span class="stem"></span><span class="base"></span>`;
 }
 
 // ---------------------------------------------------------------- app
@@ -135,17 +108,11 @@ async function createApp(root, component) {
   hero.innerHTML = `
     <div class="map" aria-label="Aerial map of the EPFL campus with the wind sensors"></div>
     <aside class="card" aria-live="polite"></aside>
-    <div class="bar">
-      <div class="seg" role="group" aria-label="What the pins show">
-        ${Object.entries(METRICS).map(([k, m]) => `<button type="button" data-m="${k}">${m.label}</button>`).join("")}
-      </div>
-      <div class="status"></div>
-    </div>
     <div class="zoom"><button type="button" data-z="1" aria-label="Zoom in">${svg(ICON.plus, 18)}</button>
       <button type="button" data-z="-1" aria-label="Zoom out">${svg(ICON.minus, 18)}</button></div>`;
 
   const { default: maplibregl } = await import(MAPLIBRE);
-  const app = { component, data: null, metric: "wind", selected: null, markers: {}, bubble: null };
+  const app = { component, data: null, selected: null, markers: {}, html: "" };
   const map = new maplibregl.Map({
     container: hero.querySelector(".map"),
     style: {
@@ -168,28 +135,25 @@ async function createApp(root, component) {
 
   hero.querySelectorAll(".zoom button").forEach((b) =>
     b.addEventListener("click", () => map.easeTo({ zoom: map.getZoom() + Number(b.dataset.z), duration: 250 })));
-  hero.querySelectorAll(".seg button").forEach((b) =>
-    b.addEventListener("click", () => { app.metric = b.dataset.m; render(app); }));
 
-  app.select = (id, fly = true) => {
+  app.select = (id) => {
     app.selected = id;
-    app.component.setStateValue("selected", id);
     render(app);
     const s = app.data.sensors.find((x) => x.id === id);
-    if (fly && s) map.easeTo({ center: [s.lon, s.lat], offset: narrow(app) ? [0, 40] : [190, 40], duration: 450 });
+    if (s) map.easeTo({ center: [s.lon, s.lat], offset: narrow(app) ? [0, 40] : [190, 40], duration: 450 });
   };
   return app;
 }
 
-// On phones the card sits under the map instead of over it (see the media query in hero.css).
-const narrow = (app) => app.root.querySelector(".hero").clientWidth < 760;
+// On phones and tablets the card sits under the map instead of over it (see the media query in hero.css).
+const narrow = (app) => window.innerWidth <= 1000;
 
 function fitAll(app) {
   const s = app.data?.sensors ?? [];
   if (!s.length) return;
   const b = new app.lib.LngLatBounds();
   s.forEach((x) => b.extend([x.lon, x.lat]));
-  const pad = narrow(app) ? { top: 140, bottom: 40, left: 60, right: 60 } : { top: 120, bottom: 120, left: 460, right: 120 };
+  const pad = narrow(app) ? { top: 90, bottom: 40, left: 105, right: 90 } : { top: 120, bottom: 120, left: 500, right: 110 };
   app.map.fitBounds(b, { padding: pad, maxZoom: 17.2, duration: 0 });
 }
 
@@ -203,11 +167,6 @@ function render(app) {
   const sensors = data.sensors;
   if (!sensors.find((s) => s.id === app.selected)) app.selected = sensors[0]?.id;
   const sel = sensors.find((s) => s.id === app.selected);
-
-  hero.querySelectorAll(".seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.m === app.metric)));
-  const allOn = data.online === data.total;
-  hero.querySelector(".status").innerHTML =
-    `<span class="dot${allOn ? "" : " warn"}"></span>${data.online} of ${data.total} sensors sending`;
 
   for (const s of sensors) {
     let mk = app.markers[s.id];
@@ -224,21 +183,22 @@ function render(app) {
     const el = mk.getElement();
     // classList, not className: MapLibre keeps its own maplibregl-marker class on this element
     el.classList.toggle("on", s.id === app.selected);
-    el.classList.toggle("off", !s.online);
+    el.classList.toggle("off", !s.now);
+    el.classList.toggle("hot", isHotStill(s));
     el.setAttribute("aria-label", `${s.name}: open its card`);
-    el.innerHTML = pinHTML(s, app.metric);
+    el.innerHTML = pinHTML(s);
     el.style.zIndex = s.id === app.selected ? 2 : 1;
   }
 
-  if (sel) {
+  const html = cardHTML(sel);
+  if (html !== app.html) {       // redraw only when something changed, so a refresh never makes the card jump
     const card = hero.querySelector(".card");
-    card.innerHTML = cardHTML(sel);
+    const top = card.dataset.id === sel.id ? card.querySelector(".card-scroll").scrollTop : 0;
+    app.html = html;
+    card.dataset.id = sel.id;
+    card.innerHTML = html;
+    card.querySelector(".card-scroll").scrollTop = top;
     card.querySelector(".cta").addEventListener("click", () => app.component.setTriggerValue("open", sel.id));
-    const el = document.createElement("div");
-    el.innerHTML = bubbleHTML(sel);
-    if (app.bubble) app.bubble.remove();
-    app.bubble = new lib.Marker({ element: el, anchor: "bottom", offset: [0, -74] })
-      .setLngLat([sel.lon, sel.lat]).addTo(map);
   }
 }
 
@@ -256,7 +216,8 @@ export default function (component) {
     const first = app.data === null;
     app.data = data;
     if (first) {
-      app.selected = data.selected;
+      // start on the spot that is hot and still most often
+      app.selected = [...data.sensors].sort((a, b) => (b.share.all ?? -1) - (a.share.all ?? -1))[0].id;
       fitAll(app);
     }
     render(app);
