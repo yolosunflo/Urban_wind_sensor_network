@@ -1,17 +1,49 @@
-"""Data: pick sensors, period and resolution, preview the rows, download them as CSV."""
+"""Data: every message as it arrives, and a CSV download."""
 from datetime import timedelta
 
 import streamlit as st
 
 from uwsn.analysis import Analyzer
-from uwsn.dashboard import common
+from uwsn.dashboard import common, data
 from uwsn.export import DataExporter
 
-everything = common.require_data()
+st.title("Data")
+
+
+@st.fragment(run_every=common.REFRESH_S)        # new messages appear without reloading the page
+def live_list(was_empty: bool):
+    rows = common.load_measurements(device_ids=None)
+    if rows.empty:
+        st.info("Waiting for the first message.", icon=":material/hourglass_empty:")
+        return
+    if was_empty:
+        st.rerun()                              # the first message arrived: draw the rest of the page
+    names = common.names(rows["device_id"].unique(), common.load_sensors())
+    st.caption(f"{':orange[**Simulated data.**] ' if common.SIMULATED else ''}"
+               "One line per message, newest first. Swiss time.")
+    number = st.column_config.NumberColumn
+    st.dataframe(
+        data.latest_messages(rows, names), hide_index=True, height=460, key="live",
+        alt="The latest message from every sensor, newest first",
+        column_config={
+            "time": st.column_config.DatetimeColumn("Time", format="DD MMM HH:mm:ss", timezone=data.LOCAL_TZ),
+            "sensor": "Sensor",
+            "wind": number("Wind (m/s)", format="%.2f"),
+            "gust": number("Gust (m/s)", format="%.2f"),
+            "spread": number("Wind spread (m/s)", format="%.2f", help="Standard deviation of the wind speed"),
+            "direction": number("Direction (°)", format="%.0f", help="Where the wind comes from. 0 = north"),
+            "temperature": number("Temp. (°C)", format="%.1f"),
+            "battery": number("Battery (V)", format="%.2f"),
+            "problem": st.column_config.TextColumn("Problem", help="Quality flags. Empty = all good")})
+
+
+everything = common.load_measurements(device_ids=None)
+live_list(was_empty=everything.empty)
+if everything.empty:
+    st.stop()
 labels = common.names(sorted(everything["device_id"].unique()), common.load_sensors())
 
-st.title("Data")
-st.caption("Raw measurements for your own analysis. Times are in UTC.")
+st.subheader("Download")
 
 
 def options():
@@ -42,13 +74,6 @@ with st.container(border=True):
         st.space("stretch")
         st.download_button("Download CSV", csv.encode(), file_name=name, mime="text/csv",
                            icon=":material/download:", type="primary", disabled=table.empty)
-    if table.empty:
-        st.info("No data for this selection.", icon=":material/search_off:")
-    else:
-        st.dataframe(table.head(500), hide_index=True, height=480,
-                     alt="Preview of the first 500 rows that the CSV download will contain")
-        if len(table) > 500:
-            st.caption("Showing the first 500 rows. The download has all of them.")
 
 with st.expander("What the columns mean", icon=":material/help:"):
     st.markdown(
