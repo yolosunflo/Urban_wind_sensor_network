@@ -35,9 +35,9 @@ and the board prints its name at start-up.
 | `test_board` | antenna, USB-C | supply 3.2–3.4 V, counter keeps going | nothing printed: protection still on; garbage: no `-b 9600` |    |
 | `test_radio` | antenna, gateway green in TTN | `[ OK ] join`, one message per minute in TTN *Live data* | first join may fail, it retries; TTN *Resets join nonces* |    |
 | `test_i2c` | AS5600 on SDA / SCL | `0x36` found | SDA/SCL swapped, no 3V3 |    |
-| `test_temperature` | DS18B20: DATA on D10 + 4.7 kΩ to 3V3 | room temperature, rises when held | `not found`: wiring, resistor |    |
+| `test_temperature` | DS18B20: DATA on D10 + 4.7 kΩ to 3V3 | room temperature, rises when held | `not found`: wiring, resistor |  ok  |
 | `test_as5600` | AS5600 + vane magnet | `magnet OK`, angle smooth 0–360° | magnet too far / close / off-centre |    |
-| `test_reed` | reed switch A4 → GND | one turn = one pulse per magnet | double pulses: raise `REED_DEBOUNCE_US` |    |
+| `test_reed` | reed switch A4 → GND | one turn = one pulse per magnet | double pulses: raise `REED_DEBOUNCE_US` |  ok  |
 | `test_battery` | divider on A3 | within 0.05 V of a multimeter | fix `BATTERY_DIVIDER` in `config.h` |    |
 | `test_bench` | everything | one CSV line per second (`pio device monitor > bench.csv`) | — |    |
 
