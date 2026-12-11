@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 import pandas as pd
 
 from uwsn.config import SETTINGS
+from uwsn.models import flag_text
 
 LOCAL_TZ = "Europe/Zurich"                    # stored times are UTC, people read Swiss time
 ONLINE_MAX_AGE = timedelta(seconds=max(3 * SETTINGS.window_s, 300))      # 3 missed messages
@@ -79,6 +80,18 @@ def by_hour_of_day(hourly: pd.DataFrame) -> pd.DataFrame:
     d = hourly.dropna(subset=["mean_speed_ms"])
     d = d.assign(hour=d["ts"].dt.tz_convert(LOCAL_TZ).dt.hour)
     return d.groupby(["device_id", "hour"], as_index=False)["mean_speed_ms"].mean()
+
+
+# ---------------------------------------------------------------- live list
+
+def latest_messages(everything: pd.DataFrame, names: dict[str, str], n: int = 200) -> pd.DataFrame:
+    """The newest n messages of all sensors, newest first, flagged ones included. One row per message."""
+    last = everything.sort_values("ts", ascending=False, kind="stable").head(n)
+    return pd.DataFrame({
+        "time": last["ts"].dt.tz_convert(LOCAL_TZ), "sensor": last["device_id"].map(names),
+        "wind": last["mean_speed_ms"], "gust": last["gust_ms"], "spread": last["std_speed_ms"],
+        "direction": last["mean_dir_deg"], "temperature": last["temp_c"], "battery": last["battery_v"],
+        "problem": last["flags"].map(lambda f: flag_text(f) if f else "")}).reset_index(drop=True)
 
 
 # ---------------------------------------------------------------- network health

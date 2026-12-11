@@ -116,3 +116,16 @@ def test_export_frame():
     out = DataExporter.prepare(df)
     assert not out.loc[0, "usable"] and out.loc[0, "flags_text"] == "Stuck"
     assert isinstance(out.loc[0, "ts"], str)
+
+
+# ---------------------------------------------------------------- live list
+
+def test_latest_messages_newest_first_with_flagged_rows_kept():
+    rows = pd.DataFrame([dict(device_id=d, ts=T0 + pd.Timedelta(minutes=m), mean_speed_ms=0.5, gust_ms=0.9,
+                              std_speed_ms=0.1, mean_dir_deg=120.0, temp_c=23.1, battery_v=3.6, flags=f)
+                         for d, m, f in [("a", 0, 0), ("a", 10, int(QualityFlag.STUCK)), ("b", 5, 0)]])
+    out = data.latest_messages(rows, {"a": "Passage", "b": "Esplanade"})
+    assert out["sensor"].tolist() == ["Passage", "Esplanade", "Passage"]
+    assert out["problem"].tolist() == ["Stuck", "", ""]
+    assert str(out["time"].iloc[0]) == "2026-11-01 01:10:00+01:00"          # Swiss time
+    assert len(data.latest_messages(rows, {}, n=2)) == 2
