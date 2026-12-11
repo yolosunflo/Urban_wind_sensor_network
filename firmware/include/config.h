@@ -52,10 +52,20 @@ static const uint8_t  APP_KEY[] = { 0xB4, 0x8A, 0xD5, 0xD0, 0xBD, 0xE5, 0x91, 0x
 //     up yet on our board (test_board stopped after the first deep sleep, Dec 2026).
 #define USE_DEEP_SLEEP     0
 
-// ---- Sampling / aggregation (only these four numbers are typed by hand) ----
+// ---- Demo mode (presentations) ----
+// 1 = one uplink every 30 s, so the dashboard moves while we talk. Server: UWSN_MODE=demo.
+// 0 = normal 10-min windows. Do NOT leave a node in demo mode for hours (TTN fair use).
+#define DEMO_MODE          0
+
+// ---- Sampling / aggregation (only these numbers are typed by hand) ----
 #define SAMPLE_PERIOD_MS   1000   // internal sampling at 1 Hz
+#if DEMO_MODE
+#define WINDOW_S           30     // MUST match window_s in server/uwsn/config.py (UWSN_MODE=demo)
+#define BURST_S            25
+#else
 #define WINDOW_S           600    // one uplink per window (MUST match window_s in server/uwsn/config.py)
 #define BURST_S            300    // how long we sample inside a window (<= WINDOW_S, saves battery)
+#endif
 #define SENSOR_WARMUP_MS   2000   // analog anemometer warm-up after power-on
 
 // Derived values: use these, never retype the numbers
@@ -118,5 +128,10 @@ static_assert(TEMP_CONVERSION_MS < SAMPLE_PERIOD_MS, "a temperature read must fi
 // ---- Stuck-sensor detection (TBD: tune with field data) ----
 #define STUCK_MIN_SPEED_MS   1.0f   // above this speed the vane always moves a little
 #define STUCK_DIR_TOL_DEG    1.0f   // smaller change = vane did not move
+#if DEMO_MODE                       // only 25 samples per window: scaled down
+#define STUCK_VANE_N         20
+#define STUCK_CUPS_MOVES     10
+#else
 #define STUCK_VANE_N         120    // windy samples in a row with a frozen vane -> vane stuck
 #define STUCK_CUPS_MOVES     60     // vane moved this often in a window with 0 m/s the whole time -> cups/reed stuck
+#endif

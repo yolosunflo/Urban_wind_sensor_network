@@ -3,6 +3,8 @@ prototype); an environment variable TTN_APP_ID / TTN_API_KEY still overrides the
 import os
 from dataclasses import dataclass
 
+MODE = os.getenv("UWSN_MODE", "live")   # fake | live | demo | final
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -15,9 +17,10 @@ class Settings:
     DATABASES = {
         "fake":  "fake.sqlite",    # the fake data that doesn't evolve
         "live":  "live.sqlite",    # live tests with the Wio
+        "demo":  "demo.sqlite",    # presentations: node flashed with DEMO_MODE 1 (one uplink / 30 s)
         "final": "final.sqlite",   # the real measurements at the end
     }
-    db_path: str = DATABASES[os.getenv("UWSN_MODE", "live")]
+    db_path: str = DATABASES[MODE]
 
     # Payload scaling: MUST match firmware/include/config.h
     speed_lsb_ms: float = 0.01
@@ -36,7 +39,7 @@ class Settings:
     calib_temp_lsb_c: float = 0.01       # C
 
     # Validation thresholds
-    window_s: int = 600            # expected interval between uplinks: MUST match WINDOW_S in config.h
+    window_s: int = 30 if MODE == "demo" else 600   # interval between uplinks: MUST match WINDOW_S in config.h
     max_speed_ms: float = 60.0
     max_jump_ms: float = 15.0      # spike threshold between consecutive windows
     temp_min_c: float = -20.0

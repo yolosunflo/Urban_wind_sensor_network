@@ -71,7 +71,7 @@ streamlit run uwsn/dashboard/app.py
 ```
 → <http://localhost:8501>, reload the page to see new data.
 
-Databases: `server/uwsn/config.py` (`UWSN_MODE`: `fake`, `live`, `final`; default `live`).
+Databases: `server/uwsn/config.py` (`UWSN_MODE`: `fake`, `live`, `demo`, `final`; default `live`). `demo` = one uplink every 30 s: flash the node with `DEMO_MODE 1` in `firmware/include/config.h`.
 New node in the database (once): `python scripts/register_sensors.py --add node-3 --lat 46.5184 --lon 6.5683 --height 2 --site "..."`.
 
 ## Boards still on the factory firmware (no ST-Link): AT commands
