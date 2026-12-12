@@ -41,6 +41,22 @@ and the board prints its name at start-up.
 | `test_battery` | divider on A3 | within 0.05 V of a multimeter | fix `BATTERY_DIVIDER` in `config.h` |    |
 | `test_bench` | everything | one CSV line per second (`pio device monitor > bench.csv`) | — |    |
 
+full integration tests : 
+1. test one full device soldered together with the gateaway, check :
+   a. speed detected every ..: the speed detected correct with the real anemometer 
+   b. direction detected every.. : check that we can do a full cercle 
+   c. temperature detected every .. : check with the real anemometer the true temperature
+   d. mechanics : check that the full prototype is stable, accrochable
+   e. vent min et max detecté :
+     min : prendre fan et s eloigner petit a petit voir vitesse real avec anemometre et verif que detecté
+     max: rapprocher le fan le plus possible avec vitesse max et voir si detecté si tt est detecté tourner le truc le plus vite possible et voir la max obtenue 
+
+3. 2 devices: solder another device:
+     a. do the alone tests of 1 to check that the device is working well
+     b. connect the 2 devices with the gateaway and check that we receive the informations of both et que valeur recap des 2 sont logiques--> limer la part ou est le AS5600
+     
+   
+
 Then the real firmware: `pio run -e node -t upload`. For a message every minute instead of
 10, set `WINDOW_S 60` / `BURST_S 30` in `config.h` and `window_s = 60` in
 `server/uwsn/config.py` (put back 600 / 300 / 600 after). Note while testing: the vane angle
