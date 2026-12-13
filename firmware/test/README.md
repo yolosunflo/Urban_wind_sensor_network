@@ -28,7 +28,7 @@ and the board prints its name at start-up.
 
 ## Hardware tests, in this order
 
-`[ OK ]` / `[FAIL]` lines give the result. Board pin names: D10 = PB10, A4 = PB4, A3 = PB3.
+`[ OK ]` / `[FAIL]` lines give the result. Board pin names: D10 = PB10, D9 = PA9, A3 = PB3.
 
 | Test | Connect | OK if | If not |Done ? 
 |---|---|---|---|---|
@@ -37,7 +37,7 @@ and the board prints its name at start-up.
 | `test_i2c` | AS5600 on SDA / SCL | `0x36` found | SDA/SCL swapped, no 3V3 |    |
 | `test_temperature` | DS18B20: DATA on D10 + 4.7 kΩ to 3V3 | room temperature, rises when held | `not found`: wiring, resistor |  ok  |
 | `test_as5600` | AS5600 + vane magnet | `magnet OK`, angle smooth 0–360° | magnet too far / close / off-centre | ok   |
-| `test_reed` | reed switch A4 → GND | one turn = one pulse per magnet | double pulses: raise `REED_DEBOUNCE_US` |  ok  |
+| `test_reed` | reed switch D9 → GND | one turn = one pulse per magnet | double pulses: raise `REED_DEBOUNCE_US` |  ok  |
 | `test_battery` | divider on A3 | within 0.05 V of a multimeter | fix `BATTERY_DIVIDER` in `config.h` |    |
 | `test_bench` | everything | one CSV line per second (`pio device monitor > bench.csv`) | — |    |
 

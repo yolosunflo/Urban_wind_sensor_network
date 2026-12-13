@@ -53,7 +53,7 @@ python main.py
 ```
 → `Connected, subscribed to ...`, then one `stored node-3 seq ...` line per message.
 
-**Terminal 2, Wio** (project root, ST-Link plugged in). First set `NODE_ID` (2 or 3) at the top of
+**Terminal 2, Wio** (project root, ST-Link plugged in). First set `NODE_ID` (1, 2 or 3) at the top of
 `firmware/include/config.h` for the board you are flashing; the build prints `joins TTN as node-X`.
 ```
 pio run -e test_radio -t upload     # must end with [SUCCESS]
