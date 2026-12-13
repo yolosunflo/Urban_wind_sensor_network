@@ -43,7 +43,7 @@ function tilePhoto(lat, lon, w, h, z = 19) {
   return html;
 }
 
-function sparkline(values, w = 120, h = 34) {
+function sparkline(values, w = 120, h = 34, dot = false) {
   const v = values.filter((x) => x !== null && !Number.isNaN(x));
   if (v.length < 2) return "";
   const max = Math.max(...v, 1), min = 0;
@@ -51,7 +51,8 @@ function sparkline(values, w = 120, h = 34) {
   const d = pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join("");
   const area = `${d}L${w},${h}L0,${h}Z`;
   return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">
-    <path d="${area}" fill="#1d1d1f" opacity="0.06"/><path d="${d}" fill="none" stroke="#1d1d1f" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+    <path d="${area}" fill="#1f1a17" opacity="0.06"/><path d="${d}" fill="none" stroke="#1f1a17" stroke-width="1.6" stroke-linejoin="round"/>${
+    dot ? `<circle class="tip" cx="${pts.at(-1)[0].toFixed(1)}" cy="${pts.at(-1)[1].toFixed(1)}" r="3.4"/>` : ""}</svg>`;
 }
 
 // ---------------------------------------------------------------- the card
@@ -62,9 +63,11 @@ function cardHTML(s) {
   const ok = s.status === "Online";
   return `
     <div class="card-scroll">
-      <div class="photo" role="img" aria-label="Aerial photo of the spot where ${esc(s.name)} is mounted">
-        ${tilePhoto(s.lat, s.lon, 360, 150)}<span class="pin"></span><span class="credit">© swisstopo</span>
-      </div>
+      ${s.photo
+        ? `<div class="photo"><img class="shot" src="${esc(s.photo)}" alt="Photo of the sensor ${esc(s.name)} where it is mounted"></div>`
+        : `<div class="photo" role="img" aria-label="Aerial photo of the spot where ${esc(s.name)} is mounted">
+        ${tilePhoto(s.lat, s.lon, 360, 96)}<span class="pin"></span><span class="credit">© swisstopo</span>
+      </div>`}
       <div class="body">
         <h2>${esc(s.name)}</h2>
         <p class="verdict${isHotStill(s) ? " hot" : s.now ? "" : " none"}"><span class="dot"></span>${esc(s.now?.verdict ?? "No reading")} now</p>
@@ -78,6 +81,8 @@ function cardHTML(s) {
           ${stat(fmt(s.now?.speed), "m/s", s.now ? `Wind from ${esc(s.now.from)}` : "Wind")}
           ${stat(fmt(s.now?.temp), "°C", s.now?.warmer == null ? "Temperature" : `${signed(s.now.warmer)} °C vs the others`)}
         </div>
+        <div class="trace"><div class="spark-label">Wind, last ${s.recent.length} messages</div>${
+          sparkline(s.recent, 336, 36, true) || '<div class="trace-empty">No messages yet</div>'}</div>
         <div class="chips">
           ${chip(ok ? "check" : "off", ok ? `Sending, ${s.age}` : `Last message ${s.age}`, !ok)}
           ${s.battery === null ? "" : chip("battery", `${fmt(s.battery, 2)} V`, s.low_battery)}
@@ -85,16 +90,35 @@ function cardHTML(s) {
       </div>
     </div>
     <div class="foot">
-      <div class="spark-wrap"><div class="spark-label">Wind, last 24 h</div>${sparkline(s.series)}</div>
       <button class="cta" type="button">Open analysis<span class="knob">${svg(ICON.chart, 18)}</span></button>
     </div>`;
+}
+
+// The sensor on the map is Bise, the mascot: a small gust of wind with eyes. It reacts to that sensor's wind.
+// No reading: asleep. Calm air (below 0.3 m/s): awake and upright. More wind: it leans further and its speed
+// lines stream past faster.
+function mascotHTML(speed) {
+  const asleep = speed == null;
+  const windy = !asleep && speed >= 0.3;
+  const lean = windy ? Math.min(16, 3 + speed * 3).toFixed(1) : 0;
+  const stream = windy ? Math.min(2.2, Math.max(0.35, 1.6 / speed)).toFixed(2) : 0;
+  const eyes = asleep
+    ? '<path class="shut" d="M25 28.3h4M32.5 28.3h4" fill="none" stroke-width="1.8" stroke-linecap="round"/>'
+    : '<g class="eyes"><ellipse cx="27" cy="27.5" rx="1.9" ry="2.7"/><ellipse cx="34.5" cy="27.5" rx="1.9" ry="2.7"/></g>';
+  return `<svg class="bise${windy ? " windy" : ""}${asleep ? " asleep" : ""}" style="--lean:${lean}deg;--stream:${stream}s" ` +
+    `width="40" height="40" viewBox="0 0 52 52" aria-hidden="true">` +
+    `<g class="streaks" fill="none" stroke-width="2" stroke-linecap="round"><path d="M3 21h12"/><path d="M1 28h13"/><path d="M5 35h11"/></g>` +
+    `<g class="gust"><path class="curl" d="M31 15c2.2-4.6 9-2.6 7.2 1.6-1 2.3-3.9 1.8-3.8-.2" fill="none" stroke-width="2.2" stroke-linecap="round"/>` +
+    `<ellipse class="puff" cx="30.5" cy="28.5" rx="12" ry="11"/>${eyes}</g>` +
+    `<g class="sweat"><path d="M44 19c1.6 2.3 1.6 3.900 0 4.400-1.600-.5-1.600-2.100 0-4.400z"/>` +
+    `<path d="M17.5 24c1.300 1.900 1.300 3.200 0 3.600-1.300-.4-1.300-1.700 0-3.600z"/></g></svg>`;
 }
 
 function pinHTML(s) {
   const arrow = s.now?.dir != null
     ? `<span class="arr" style="transform:rotate(${(s.now.dir + 180) % 360}deg)">${svg(ICON.arrow, 15)}</span>` : "";
   return `<span class="cap">${arrow}<span>${esc(s.now?.verdict ?? "No reading")}<span class="unit">${
-    s.now ? `${fmt(s.now.speed)} m/s, ${signed(s.now.warmer)} °C` : esc(s.name)}</span></span></span><span class="stem"></span><span class="base"></span>`;
+    s.now ? `${fmt(s.now.speed)} m/s, ${signed(s.now.warmer)} °C` : esc(s.name)}</span></span></span><span class="stem"></span><span class="base">${mascotHTML(s.now?.speed)}<i class="batt" aria-hidden="true"></i><i class="phew" aria-hidden="true">phew</i></span>`;
 }
 
 // ---------------------------------------------------------------- app
@@ -109,7 +133,8 @@ async function createApp(root, component) {
     <div class="map" aria-label="Aerial map of the EPFL campus with the wind sensors"></div>
     <aside class="card" aria-live="polite"></aside>
     <div class="zoom"><button type="button" data-z="1" aria-label="Zoom in">${svg(ICON.plus, 18)}</button>
-      <button type="button" data-z="-1" aria-label="Zoom out">${svg(ICON.minus, 18)}</button></div>`;
+      <button type="button" data-z="-1" aria-label="Zoom out">${svg(ICON.minus, 18)}</button></div>
+    <div class="loading" role="status"><div class="flyer">${mascotHTML(3)}</div><p>Bise is fetching the map</p></div>`;
 
   const { default: maplibregl } = await import(MAPLIBRE);
   const app = { component, data: null, selected: null, markers: {}, html: "" };
@@ -125,11 +150,18 @@ async function createApp(root, component) {
     cooperativeGestures: true,   // the page scrolls past the map; Ctrl/Cmd + scroll or two fingers move it
   });
   map.touchZoomRotate.disableRotation();
+  // Bise blows across the hero until the aerial photo is there
+  const loading = hero.querySelector(".loading");
+  const done = () => { loading.classList.add("gone"); setTimeout(() => loading.remove(), 600); };
+  map.once("idle", done);
+  setTimeout(done, 12000);                 // never in the way for long, even without network
   // Until the user moves the map, keep all sensors in view whenever the map changes size
   // (the page layout settles after the first draw, and phones switch the layout).
   app.autoFit = true;
   map.on("movestart", (e) => { if (e.originalEvent) app.autoFit = false; });
   new ResizeObserver(() => { map.resize(); if (app.autoFit) fitAll(app); }).observe(hero.querySelector(".map"));
+  app.hero = hero;
+  window.addEventListener("resize", () => fitScreen(app));
   app.map = map;
   app.lib = maplibregl;
 
@@ -140,7 +172,7 @@ async function createApp(root, component) {
     app.selected = id;
     render(app);
     const s = app.data.sensors.find((x) => x.id === id);
-    if (s) map.easeTo({ center: [s.lon, s.lat], offset: narrow(app) ? [0, 40] : [190, 40], duration: 450 });
+    if (s) map.easeTo({ center: [s.lon, s.lat], offset: narrow(app) ? [0, 40] : [190 * app.k, 40], duration: 450 });
   };
   return app;
 }
@@ -148,23 +180,39 @@ async function createApp(root, component) {
 // On phones and tablets the card sits under the map instead of over it (see the media query in hero.css).
 const narrow = (app) => window.innerWidth <= 1000;
 
+// Fit the hero to the screen: its height follows the window, and on a small laptop the card, the pins and
+// the zoom buttons shrink together (CSS zoom, --k) so the page is not cramped. 1440 x 900 gives k = 1.
+const clamp = (lo, v, hi) => Math.min(hi, Math.max(lo, v));
+function fitScreen(app) {
+  const small = narrow(app);
+  const show = app.data?.present;          // presentation view: taller map, everything about a fifth larger
+  const h = clamp(400, window.innerHeight - (show ? 130 : 205), 1000);
+  app.k = small ? 1 : clamp(0.6, Math.min(h / 695, window.innerWidth / 1440) * (show ? 1.18 : 1), 1.45);
+  app.hero.style.setProperty("--k", app.k.toFixed(3));
+  app.hero.style.height = small ? "" : `${h}px`;
+  app.map.resize();
+  if (app.autoFit) fitAll(app);
+}
+
 function fitAll(app) {
   const s = app.data?.sensors ?? [];
   if (!s.length) return;
   const b = new app.lib.LngLatBounds();
   s.forEach((x) => b.extend([x.lon, x.lat]));
-  const pad = narrow(app) ? { top: 90, bottom: 40, left: 105, right: 90 } : { top: 120, bottom: 120, left: 500, right: 110 };
+  const k = app.k ?? 1;
+  const pad = narrow(app) ? { top: 90, bottom: 40, left: 105, right: 90 }
+    : { top: 120 * k, bottom: 110 * k, left: 120 + 380 * k, right: 110 * k };
   app.map.fitBounds(b, { padding: pad, maxZoom: 17.2, duration: 0 });
 }
 
 function render(app) {
   const { data, map, lib } = app;
   const hero = app.root.querySelector(".hero");
-  if (hero.style.height !== `${data.height}px`) {
-    hero.style.height = `${data.height}px`;
-    map.resize();
-  }
   const sensors = data.sensors;
+  if (app.present !== data.present) {
+    app.present = data.present;
+    fitScreen(app);
+  }
   if (!sensors.find((s) => s.id === app.selected)) app.selected = sensors[0]?.id;
   const sel = sensors.find((s) => s.id === app.selected);
 
@@ -185,14 +233,35 @@ function render(app) {
     el.classList.toggle("on", s.id === app.selected);
     el.classList.toggle("off", !s.now);
     el.classList.toggle("hot", isHotStill(s));
+    el.classList.toggle("tired", Boolean(s.low_battery));
+    app.wasHot ??= {};
+    if (app.wasHot[s.id] && !isHotStill(s) && s.now) {       // the heat is gone: "phew"
+      el.classList.add("relief");
+      setTimeout(() => el.classList.remove("relief"), 3200);
+    }
+    app.wasHot[s.id] = isHotStill(s);
     el.setAttribute("aria-label", `${s.name}: open its card`);
-    el.innerHTML = pinHTML(s);
+    const pin = pinHTML(s);
+    if (el.__pin !== pin) {          // redraw only on change, so the rotor does not restart at every refresh
+      el.__pin = pin;
+      el.innerHTML = pin;
+    }
     el.style.zIndex = s.id === app.selected ? 2 : 1;
+    // a new message from this sensor: a ring spreads from its pin and the mascot hops
+    app.seen ??= {};
+    if (app.seen[s.id] !== undefined && s.last_ts !== null && s.last_ts !== app.seen[s.id]) {
+      el.classList.remove("ping");
+      void el.offsetWidth;                 // restart the animation
+      el.classList.add("ping");
+      setTimeout(() => el.classList.remove("ping"), 1800);
+    }
+    app.seen[s.id] = s.last_ts;
   }
 
   const html = cardHTML(sel);
   if (html !== app.html) {       // redraw only when something changed, so a refresh never makes the card jump
     const card = hero.querySelector(".card");
+    if (!card) return;           // the page was left while the map was still loading
     const top = card.dataset.id === sel.id ? card.querySelector(".card-scroll").scrollTop : 0;
     app.html = html;
     card.dataset.id = sel.id;
@@ -218,7 +287,7 @@ export default function (component) {
     if (first) {
       // start on the spot that is hot and still most often
       app.selected = [...data.sensors].sort((a, b) => (b.share.all ?? -1) - (a.share.all ?? -1))[0].id;
-      fitAll(app);
+      fitScreen(app);
     }
     render(app);
   });

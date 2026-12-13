@@ -1,6 +1,26 @@
 /* Page styling that the theme in .streamlit/config.toml cannot express.
    Targets only keyed containers (.st-key-*) and stable test ids, never generated class names. */
 
+/* ---------- the ground: warm paper, one arc of orange light with a pale blue hot spot, film grain.
+   Same design as the final presentation. Pure CSS: no image file, any screen size. */
+.stApp {
+  background-color: #fbf7f2;
+  /* layers, top first: grain, hot spot, arc, two soft glows.
+     The grain is a background layer on purpose: an overlay with a blend mode stops the map from drawing. */
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.22 0 0 0 0 0.08 0 0 0 0.34 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(circle 6.5vmax at calc(112vw - 38.4vmax) calc(128vh - 72.4vmax),
+      rgba(190, 220, 255, 0.85), rgba(255, 236, 224, 0.7) 45%, rgba(255, 236, 224, 0) 100%),
+    radial-gradient(circle 95vmax at 112vw 128vh,
+      rgba(238, 92, 16, 0) 0 80%, rgba(255, 150, 60, 0.28) 84%, rgba(238, 92, 16, 0.92) 89%,
+      rgba(255, 150, 60, 0.5) 92%, rgba(255, 160, 80, 0.15) 96.5%, rgba(255, 160, 80, 0) 100%),
+    radial-gradient(ellipse 55vmax 42vmax at 100% 0%, rgba(255, 170, 90, 0.26), rgba(255, 170, 90, 0) 70%),
+    radial-gradient(ellipse 42vmax 42vmax at 0% 100%, rgba(255, 150, 60, 0.20), rgba(255, 150, 60, 0) 70%);
+  background-size: 220px 220px, auto, auto, auto, auto;
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+  background-attachment: fixed;
+}
+
 /* the header bar stays out of the way */
 header[data-testid="stHeader"] { background: transparent; height: 0; }
 
@@ -8,42 +28,89 @@ header[data-testid="stHeader"] { background: transparent; height: 0; }
   max-width: 1440px; padding-left: 1.5rem; padding-right: 2rem;
 }
 
-h1 { letter-spacing: -0.03em; }
+h1 { letter-spacing: -0.03em; font-size: clamp(22px, 2.35vw, 34px) !important; }
 h2, h3 { letter-spacing: -0.02em; }
-[data-testid="stCaptionContainer"] { color: #6e6e73; }
+[data-testid="stCaptionContainer"] { color: #6f645b; }
 
 /* ---------- icon rail */
 .st-key-rail {
   position: sticky; top: 1.25rem; align-self: flex-start; align-items: center; flex: none;
   gap: 12px !important;
+  z-index: 50;            /* above the main column, so Bise's chat opens over the page */
 }
-.st-key-rail .logo {
-  width: 52px; height: 52px; border-radius: 50%; margin-bottom: 36px;
-  background: #1d1d1f center / 24px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.8 19.6A2 2 0 1 0 14 16H2'/%3E%3Cpath d='M17.5 8a2.5 2.5 0 1 1 2 4H2'/%3E%3Cpath d='M9.8 4.4A2 2 0 1 1 11 8H2'/%3E%3C/svg%3E");
-}
+/* the logo is Bise, the mascot (uwsn/dashboard/mascot) */
+.st-key-bise { margin-bottom: 24px; flex: none; overflow: visible !important; }   /* auto would clip its glow square */
+
+/* Bise looking puzzled, for pages that have nothing to show yet */
+.bise-state { width: 96px; height: 96px; margin: 8px 0 4px; background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 96 96%22%3E%3Cstyle%3E.g%7Banimation:b 3s ease-in-out infinite;transform-box:fill-box;transform-origin:50%25 90%25%7D.q%7Banimation:q 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center%7D@keyframes b%7B0%25,100%25%7Btransform:rotate(-4deg)%7D50%25%7Btransform:rotate(5deg)%7D%7D@keyframes q%7B0%25,100%25%7Btransform:translateY(0)%7D50%25%7Btransform:translateY(-3px)%7D%7D@media (prefers-reduced-motion:reduce)%7B.g,.q%7Banimation:none%7D%7D%3C/style%3E%3Ccircle cx=%2248%22 cy=%2248%22 r=%2246%22 fill=%22%23fff3e6%22/%3E%3Ctext class=%22q%22 x=%2266%22 y=%2230%22 font-family=%22-apple-system,Helvetica,Arial,sans-serif%22 font-size=%2222%22 font-weight=%22700%22 fill=%22%23e8590c%22%3E%3F%3C/text%3E%3Cg class=%22g%22%3E%3Cpath d=%22M49 27c3.5-7.400 14.4-4.2 11.500 2.6-1.6 3.700-6.2 2.9-6.100-.3%22 fill=%22none%22 stroke=%22%23e8590c%22 stroke-width=%223.5%22 stroke-linecap=%22round%22/%3E%3Cellipse cx=%2246%22 cy=%2252%22 rx=%2220%22 ry=%2218%22 fill=%22%23e8590c%22/%3E%3Cellipse cx=%2240%22 cy=%2250%22 rx=%223.1%22 ry=%224.4%22 fill=%22%23fff%22/%3E%3Cellipse cx=%2252.5%22 cy=%2250%22 rx=%223.1%22 ry=%224.4%22 fill=%22%23fff%22/%3E%3Cpath d=%22M36 42.5l7 1.500%22 stroke=%22%23fff%22 stroke-width=%222.2%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M42 61q4.500-2.500 9 0%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.2%22 stroke-linecap=%22round%22/%3E%3C/g%3E%3C/svg%3E"); }
 .st-key-rail button {
   width: 52px; height: 52px; min-height: 52px; padding: 0; border-radius: 50%;
-  border: 1px solid #e8e8ed; background: #fff; color: #1d1d1f;
+  border: 1px solid rgba(255, 255, 255, 0.9); color: #1f1a17;
+  /* white, with grain and a faint warm and cool tint */
+  background-color: #fff;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.36 0 0 0 0 0.27 0 0 0 0 0.2 0 0 0 0.2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 70% 60% at 100% 100%, rgba(255, 232, 216, 0.75), rgba(255, 232, 216, 0) 100%),
+    radial-gradient(ellipse 60% 55% at 0% 0%, rgba(236, 242, 255, 0.80), rgba(236, 242, 255, 0) 100%),
+    radial-gradient(ellipse 55% 50% at 100% 0%, rgba(255, 244, 232, 0.70), rgba(255, 244, 232, 0) 100%);
+  background-size: 220px 220px, auto, auto, auto;
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+  box-shadow: 0 1px 2px rgba(122, 62, 18, 0.05), 0 8px 20px rgba(122, 62, 18, 0.08);
   transition: background-color 180ms ease, transform 160ms ease;
 }
-.st-key-rail button:hover { background: #f5f5f7; border-color: #e8e8ed; color: #1d1d1f; }
+.st-key-rail button:hover { background-color: #fff8f1; border-color: #fff; color: #1f1a17; }
 .st-key-rail button:active { transform: scale(0.96); }
-.st-key-rail button[kind="primary"] { background: #1d1d1f; border-color: #1d1d1f; color: #fff; }
-.st-key-rail button[kind="primary"]:hover { background: #000; color: #fff; }
+.st-key-rail button[kind="primary"] {
+  background: radial-gradient(circle at 35% 30%, #ffb27a 0, #f97b2b 45%, #d9480f 100%); border-color: transparent; color: #fff;
+  box-shadow: 0 6px 18px rgba(232, 89, 12, 0.32);
+}
+.st-key-rail button[kind="primary"]:hover { background: radial-gradient(circle at 35% 30%, #ffa264 0, #ef6c1c 45%, #c2410c 100%); color: #fff; }
+
+/* every other primary button (download, ...) in the same Bise orange */
+.stApp button[kind="primary"]:not(.st-key-rail button) {
+  background: linear-gradient(135deg, #f98a3f 0%, #e8590c 55%, #d9480f 100%); border: none; color: #fff;
+  box-shadow: 0 6px 18px rgba(232, 89, 12, 0.28);
+}
+.stApp button[kind="primary"]:not(.st-key-rail button):hover { background: linear-gradient(135deg, #ef7a2c 0%, #d9480f 60%, #c2410c 100%); color: #fff; }
 .st-key-rail button p, .st-key-rail button span { font-size: 22px; }
 .st-key-main { min-width: 0; }
 
-/* ---------- bordered sections (analysis, data) */
+/* ---------- cards (analysis, data) */
 [data-testid="stVerticalBlockBorderWrapper"]:has(> div > [data-testid="stVerticalBlock"]) { border-radius: 22px; }
+[class*="st-key-card_"], [data-testid="stExpander"] details {
+  /* white, with grain and a barely-there warm and cool tint in the corners; opaque, so charts stay readable */
+  background-color: #fff;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.36 0 0 0 0 0.27 0 0 0 0 0.2 0 0 0 0.2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 70% 60% at 100% 100%, rgba(255, 232, 216, 0.75), rgba(255, 232, 216, 0) 100%),
+    radial-gradient(ellipse 60% 55% at 0% 0%, rgba(236, 242, 255, 0.80), rgba(236, 242, 255, 0) 100%),
+    radial-gradient(ellipse 55% 50% at 100% 0%, rgba(255, 244, 232, 0.70), rgba(255, 244, 232, 0) 100%);
+  background-size: 220px 220px, auto, auto, auto;
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+  border: 1px solid rgba(255, 255, 255, 0.95) !important; border-radius: 22px;
+  box-shadow: 0 1px 2px rgba(122, 62, 18, 0.04), 0 14px 36px rgba(122, 62, 18, 0.10);
+}
+
+/* the live table sits on the same white grainy surface */
+[data-testid="stDataFrame"] {
+  background-color: #fff;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.36 0 0 0 0 0.27 0 0 0 0 0.2 0 0 0 0.2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 70% 60% at 100% 100%, rgba(255, 232, 216, 0.75), rgba(255, 232, 216, 0) 100%),
+    radial-gradient(ellipse 60% 55% at 0% 0%, rgba(236, 242, 255, 0.80), rgba(236, 242, 255, 0) 100%),
+    radial-gradient(ellipse 55% 50% at 100% 0%, rgba(255, 244, 232, 0.70), rgba(255, 244, 232, 0) 100%);
+  background-size: 220px 220px, auto, auto, auto;
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+  border-radius: 16px; overflow: hidden;
+  box-shadow: 0 1px 2px rgba(122, 62, 18, 0.04), 0 14px 36px rgba(122, 62, 18, 0.10);
+}
 
 /* ---------- small screens: the rail becomes a row on top */
 @media (max-width: 760px) {
   .st-key-frame { flex-direction: column; }
   .st-key-rail { position: static; flex-direction: row; width: 100% !important; }
   .st-key-rail > div { width: 52px !important; flex: none; }
-  .st-key-rail .logo { margin: 0 12px 0 0; }
+  .st-key-bise { margin: 0 12px 0 0; }
 }
-/* the hero sizes itself on phones and tablets (map, then card) */
-@media (max-width: 1000px) {
-  .st-key-hero, .st-key-hero div { height: auto !important; flex-basis: auto !important; overflow: visible !important; }
-}
+/* the hero sizes itself to the window (hero.js), on every screen */
+.st-key-hero, .st-key-hero div { height: auto !important; flex-basis: auto !important; overflow: visible !important; }

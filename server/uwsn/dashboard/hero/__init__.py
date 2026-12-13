@@ -15,7 +15,7 @@ _COMPONENT = st.components.v2.component(
 )
 
 
-def campus_hero(spots: list[dict], *, key: str = "hero", height: int = 680):
+def campus_hero(spots: list[dict], *, present: bool = False, key: str = "hero", height: int = 680):
     """Show the hero. `.open` of the result is a device_id for one run when "Open analysis" is pressed."""
-    return _COMPONENT(data={"sensors": spots, "height": height}, key=key, height=height,
+    return _COMPONENT(data={"sensors": spots, "height": height, "present": present}, key=key, height=height,
                       on_open_change=lambda: None)

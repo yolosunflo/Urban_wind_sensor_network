@@ -1,9 +1,13 @@
-# Dashboard theme: light only, in the spirit of Apple's apps. White page, #F5F5F7 fills,
-# near-black ink and buttons, the system font (SF on Apple devices, Inter elsewhere).
+# Dashboard theme: light and orange, matching the final presentation. Warm paper ground, white fills,
+# warm near-black ink, Bise-orange buttons, the system font (SF on Apple devices, Inter elsewhere).
+# Orange marks three things: the light in the background, buttons, and the "hot and still" signal.
 # Applies when streamlit is run from server/. Page-level details are in uwsn/dashboard/style.css.
 
 [client]
 toolbarMode = "minimal"
+
+[server]
+enableStaticServing = true      # serves uwsn/dashboard/static/, where uploaded sensor photos are kept
 
 [theme]
 base = "light"
@@ -22,23 +26,23 @@ linkUnderline = false
 paddingTop = "1.25rem"
 paddingBottom = "3rem"
 
-primaryColor = "#1D1D1F"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F5F5F7"
-codeBackgroundColor = "#F5F5F7"
-textColor = "#1D1D1F"
+primaryColor = "#E8590C"
+backgroundColor = "#FBF7F2"
+secondaryBackgroundColor = "#FFFFFF"
+codeBackgroundColor = "#F7F1EA"
+textColor = "#1F1A17"
 linkColor = "#0066CC"
-borderColor = "#E8E8ED"
-codeTextColor = "#1D1D1F"
+borderColor = "#EFE6DD"
+codeTextColor = "#1F1A17"
 greenColor = "#248A3D"
 redColor = "#D70015"
 yellowColor = "#B25000"
-orangeColor = "#C93400"
+orangeColor = "#D9480F"
 blueColor = "#0066CC"
 violetColor = "#8944AB"
-grayColor = "#6E6E73"
+grayColor = "#6F645B"
 chartCategoricalColors = ["#0071E3", "#FF9500", "#34C759", "#AF52DE", "#FF2D55", "#5AC8FA", "#8E8E93", "#A2845E"]
-chartSequentialColors = ["#F2F7FE", "#DCEBFC", "#B9D6F9", "#8BBBF4", "#5B9CEC", "#2F7FE3", "#0071E3", "#005BB8", "#00458C", "#003066"]
-dataframeBorderColor = "#E8E8ED"
-dataframeHeaderBackgroundColor = "#F5F5F7"
-dataframeHeaderTextColor = "#6E6E73"
+chartSequentialColors = ["#FFF4EA", "#FFE3CC", "#FFCDA3", "#FFB27A", "#FF9750", "#F97B2B", "#E8590C", "#C2410C", "#993108", "#6E2205"]
+dataframeBorderColor = "#EFE6DD"
+dataframeHeaderBackgroundColor = "#F7F1EA"
+dataframeHeaderTextColor = "#6F645B"

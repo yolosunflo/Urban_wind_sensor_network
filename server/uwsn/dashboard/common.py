@@ -53,6 +53,7 @@ def require_data() -> pd.DataFrame:
     everything = load_measurements(device_ids=None)
     if everything.empty:
         st.title("Campus wind")
+        st.html('<div class="bise-state" role="img" aria-label="Bise, the mascot, looking puzzled"></div>')
         st.info("No measurements yet.", icon=":material/database:")
         st.markdown("Real sensors: run `python main.py` in a second terminal. Simulated data: run "
                     "`python scripts/seed_fake_data.py --db fake.sqlite`, then start the dashboard "

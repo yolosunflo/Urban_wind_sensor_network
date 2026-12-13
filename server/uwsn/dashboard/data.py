@@ -128,3 +128,77 @@ def attention_items(health: pd.DataFrame, names: dict[str, str]) -> list[str]:
         if h["low_battery"]:
             items.append(f"{name} has a low battery ({h['battery_v']:.2f} V).")
     return items
+
+
+# ---------------------------------------------------------------- Bise answers three questions
+
+BISE_QUESTIONS = ["Where is it windiest right now?",
+                  "Where can I sit warm and out of the wind?",
+                  "Are all the sensors working?"]
+
+
+def _name(names: dict[str, str], dev: str) -> str:
+    return names.get(dev, dev)
+
+
+def bise_answers(now: pd.DataFrame, health: pd.DataFrame, shares: pd.DataFrame,
+                 names: dict[str, str]) -> list[dict[str, str]]:
+    """The mascot's three predefined questions, each with an answer in plain words.
+
+    now: the newest reliable reading of every online spot, indexed by device_id (mean_speed_ms,
+    gust_ms, mean_dir_deg, temp_c). health: network_health(). shares: hot_and_still()."""
+    from uwsn.dashboard.common import compass          # common imports Streamlit, so only here
+
+    speed = now["mean_speed_ms"].dropna().sort_values(ascending=False) if not now.empty else pd.Series(dtype=float)
+
+    # 1. windiest
+    if speed.empty:
+        windy = "I can't feel any wind yet: no sensor has sent a reliable reading in the last few minutes."
+    else:
+        top = speed.index[0]
+        gust = now.loc[top, "gust_ms"]
+        windy = (f"{_name(names, top)} is the windiest: {speed.iloc[0]:.1f} m/s from the "
+                 f"{compass(now.loc[top, 'mean_dir_deg'])}"
+                 + (f", with gusts up to {gust:.1f} m/s." if pd.notna(gust) else "."))
+        if len(speed) > 1:
+            low = speed.index[-1]
+            windy += f" The calmest is {_name(names, low)}, at {speed.iloc[-1]:.1f} m/s."
+
+    # 2. warm and out of the wind
+    if speed.empty:
+        sit = "I need a fresh reading first. Ask me again in a minute."
+    else:
+        warmer = warmer_than_others(now["temp_c"]) if len(now) > 1 else pd.Series(dtype=float)
+        still = speed[speed < STILL_MS]
+        if still.empty:
+            calm = speed.index[-1]
+            sit = (f"Nowhere is really still right now. The most sheltered spot is {_name(names, calm)}, "
+                   f"at {speed.iloc[-1]:.1f} m/s.")
+        else:
+            best = warmer.reindex(still.index).idxmax() if warmer.reindex(still.index).notna().any() \
+                else still.idxmin()
+            w = warmer.get(best, float("nan"))
+            sit = f"Try {_name(names, best)}: the wind is only {speed[best]:.1f} m/s"
+            sit += (f" and it is {w:.1f} °C warmer than the other spots." if pd.notna(w) and w >= HOT_C else
+                    f" and it is {abs(w):.1f} °C cooler than the other spots." if pd.notna(w) and w <= -HOT_C else
+                    ".")
+        if not shares.empty and shares["hours"].max() >= MIN_HOURS and shares["all"].max() > 0:
+            worst = shares["all"].idxmax()
+            sit += (f" Over the past days, {_name(names, worst)} was hot and still "
+                    f"{shares.loc[worst, 'all']:.0f}% of the time.")
+
+    # 3. sensors
+    if health.empty:
+        ok = "No sensor has sent a message yet."
+    else:
+        items = [i.replace("**", "") for i in attention_items(health, names)]
+        if items:
+            ok = "Not quite. " + " ".join(items)
+        else:
+            lowest = health["battery_v"].idxmin() if health["battery_v"].notna().any() else None
+            ok = f"Yes. All {len(health)} sensors are sending."
+            if lowest is not None:
+                ok += (f" The lowest battery is {_name(names, lowest)}, at "
+                       f"{health.loc[lowest, 'battery_v']:.2f} V, which is fine.")
+
+    return [{"q": q, "a": a} for q, a in zip(BISE_QUESTIONS, [windy, sit, ok])]

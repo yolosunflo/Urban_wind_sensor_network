@@ -20,17 +20,17 @@ hourly = Analyzer(df).hourly()
 series = df.assign(temp_c=df["temp_c"].where((df["flags"] & TEMP_FAULT_MASK) == 0)) \
     if (end - start).days <= 2 else hourly
 
-with st.container(border=True):
+with st.container(border=True, key="card_series"):
     st.subheader("Wind and temperature", anchor=False)
     st.plotly_chart(charts.wind_and_temperature(series, labels, colors), key="series",
                     alt="Mean wind speed and temperature over time for each sensor")
 
-with st.container(border=True):
+with st.container(border=True, key="card_hours"):
     st.subheader("Wind through the day", anchor=False)
     st.plotly_chart(charts.hour_of_day(data.by_hour_of_day(hourly), labels, colors), key="hours",
                     alt="Mean wind speed by hour of the day for each sensor")
 
-with st.container(border=True):
+with st.container(border=True, key="card_roses"):
     st.subheader("Where the wind comes from", anchor=False)
     roses = {d: Analyzer(df).wind_rose(d) for d in ids if (df["device_id"] == d).any()}
     st.plotly_chart(charts.wind_rose_figure(roses, labels, n_cols=min(len(roses), 3)), key="roses",

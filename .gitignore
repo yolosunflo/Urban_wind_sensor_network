@@ -16,3 +16,6 @@ venv/
 *.sqlite-wal
 *.sqlite-shm
 .env
+# Streamlit secrets (the Swiss AI API key for Bise's chat). Never commit: this repository is public.
+.streamlit/secrets.toml
+**/.streamlit/secrets.toml

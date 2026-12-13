@@ -1,4 +1,4 @@
-"""Data: every message as it arrives, and a CSV download."""
+"""Data: download the measurements as CSV. The live list of messages is on the Live page."""
 from datetime import timedelta
 
 import streamlit as st
@@ -10,40 +10,10 @@ from uwsn.export import DataExporter
 st.title("Data")
 
 
-@st.fragment(run_every=common.REFRESH_S)        # new messages appear without reloading the page
-def live_list(was_empty: bool):
-    rows = common.load_measurements(device_ids=None)
-    if rows.empty:
-        st.info("Waiting for the first message.", icon=":material/hourglass_empty:")
-        return
-    if was_empty:
-        st.rerun()                              # the first message arrived: draw the rest of the page
-    names = common.names(rows["device_id"].unique(), common.load_sensors())
-    st.caption(f"{':orange[**Simulated data.**] ' if common.SIMULATED else ''}"
-               "One line per message, newest first. Swiss time.")
-    number = st.column_config.NumberColumn
-    st.dataframe(
-        data.latest_messages(rows, names), hide_index=True, height=460, key="live",
-        alt="The latest message from every sensor, newest first",
-        column_config={
-            "time": st.column_config.DatetimeColumn("Time", format="DD MMM HH:mm:ss", timezone=data.LOCAL_TZ),
-            "sensor": "Sensor",
-            "wind": number("Wind (m/s)", format="%.2f"),
-            "gust": number("Gust (m/s)", format="%.2f"),
-            "spread": number("Wind spread (m/s)", format="%.2f", help="Standard deviation of the wind speed"),
-            "direction": number("Direction (°)", format="%.0f", help="Where the wind comes from. 0 = north"),
-            "temperature": number("Temp. (°C)", format="%.1f"),
-            "battery": number("Battery (V)", format="%.2f"),
-            "problem": st.column_config.TextColumn("Problem", help="Quality flags. Empty = all good")})
-
-
-everything = common.load_measurements(device_ids=None)
-live_list(was_empty=everything.empty)
-if everything.empty:
-    st.stop()
+everything = common.require_data()
 labels = common.names(sorted(everything["device_id"].unique()), common.load_sensors())
 
-st.subheader("Download")
+st.caption("Download the measurements as a CSV file.")
 
 
 def options():
@@ -68,7 +38,7 @@ else:
     csv = DataExporter().csv_text(table)
 
 name = f"uwsn_{start:%Y%m%d}_{last:%Y%m%d}_{'hourly' if resolution == 'Hourly' else '10min'}.csv"
-with st.container(border=True):
+with st.container(border=True, key="card_download"):
     with st.container(horizontal=True, vertical_alignment="center"):
         st.markdown(f"**{len(table):,} rows** · {len(ids)} sensors · {start:%d %b} – {last:%d %b %Y}")
         st.space("stretch")
