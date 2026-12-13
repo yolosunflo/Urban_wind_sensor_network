@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 from datetime import datetime
+from functools import lru_cache
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -26,6 +27,29 @@ _COMPONENT = st.components.v2.component(
     css=(_HERE / "bise.css").read_text(),
     js=(_HERE / "bise.js").read_text(),
 )
+
+
+@lru_cache(maxsize=1)
+def icon():
+    """Bise as a small picture, for the browser tab: a white gust with eyes on the orange orb.
+    Drawn at 256 px and scaled down, so the edges stay smooth."""
+    import numpy as np
+    from PIL import Image, ImageDraw
+
+    n = 256
+    y, x = np.mgrid[0:n, 0:n] / n
+    t = np.clip(np.hypot(x - 0.35, y - 0.30) / 0.85, 0, 1)[..., None]      # 0 at the light spot, 1 at the rim
+    stops = np.array([[255, 178, 122], [249, 123, 43], [217, 72, 15]], float)
+    rgb = np.where(t < 0.45, stops[0] + (stops[1] - stops[0]) * (t / 0.45),
+                   stops[1] + (stops[2] - stops[1]) * ((t - 0.45) / 0.55))
+    alpha = (np.hypot(x - 0.5, y - 0.5) < 0.5)[..., None] * 255
+    img = Image.fromarray(np.concatenate([rgb, alpha], axis=2).astype("uint8"), "RGBA")
+    d = ImageDraw.Draw(img)
+    d.arc([146, 34, 196, 84], start=140, end=430, fill="white", width=17)  # the curl on top
+    d.ellipse([52, 62, 204, 206], fill="white")                            # the puff
+    for cx in (104, 152):                                                  # the eyes
+        d.ellipse([cx - 12, 115, cx + 12, 149], fill=(31, 26, 23, 255))
+    return img.resize((64, 64), Image.LANCZOS)
 
 
 def is_night() -> bool:
@@ -62,7 +86,7 @@ def logo(*, key: str = "bise"):
     conf = bise_chat.settings()
     chat = st.session_state.setdefault("bise_chat", {"history": [], "reply": None})
     result = _COMPONENT(
-        data={"night": is_night(), "qa": snap["qa"], "newest": snap["newest"],
+        data={"night": is_night(), "dark": common.is_dark(), "qa": snap["qa"], "newest": snap["newest"],
               "llm": conf.model.split("/")[-1] if conf else None, "reply": chat["reply"]},
         key=key, height=52, on_ask_change=lambda: None)
 
@@ -78,3 +102,18 @@ def logo(*, key: str = "bise"):
                                                   {"role": "assistant", "content": text}])[-bise_chat.HISTORY:]
         chat["reply"] = {"id": asked["id"], "text": text, "ok": ok}
         st.rerun(scope="fragment")         # hand the answer to the chat bubble
+
+
+# ---------------------------------------------------------------- Bise on the charts
+
+_GUIDE = st.components.v2.component(
+    "uwsn_bise_guide",
+    html='<button class="guide" type="button"></button>\n',
+    css=(_HERE / "guide.css").read_text(),
+    js=(_HERE / "guide.js").read_text(),
+)
+def guide(key: str, title: str, text: dict) -> None:
+    """A small Bise for a chart card. `text`: {"how": ..., "now": ...} from insights.py."""
+    _GUIDE(data={"title": title, "dark": common.is_dark(), "how": text.get("how", ""), "now": text.get("now", "")},
+           key=f"guide_{key}", height=40, width="content")
+

@@ -8,7 +8,7 @@
   /* layers, top first: grain, hot spot, arc, two soft glows.
      The grain is a background layer on purpose: an overlay with a blend mode stops the map from drawing. */
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.22 0 0 0 0 0.08 0 0 0 0.34 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.22 0 0 0 0 0.08 0 0 0 0.62 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
     radial-gradient(circle 6.5vmax at calc(112vw - 38.4vmax) calc(128vh - 72.4vmax),
       rgba(190, 220, 255, 0.85), rgba(255, 236, 224, 0.7) 45%, rgba(255, 236, 224, 0) 100%),
     radial-gradient(circle 95vmax at 112vw 128vh,
@@ -114,3 +114,24 @@ h2, h3 { letter-spacing: -0.02em; }
 }
 /* the hero sizes itself to the window (hero.js), on every screen */
 .st-key-hero, .st-key-hero div { height: auto !important; flex-basis: auto !important; overflow: visible !important; }
+
+/* ---------- Analysis: the headline tiles */
+.st-key-glance > div { flex: 1 1 0; min-width: 180px; }
+[class*="st-key-tile_"] {
+  background: linear-gradient(160deg, #fff 0%, #fff7f0 100%); border: 1px solid rgba(255, 255, 255, 0.95) !important;
+  border-radius: 22px; box-shadow: 0 1px 2px rgba(122, 62, 18, 0.04), 0 10px 28px rgba(122, 62, 18, 0.09);
+}
+.tile p { margin: 0; }
+.tile-label { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #c2410c; }
+.tile-value { margin-top: 6px !important; font-size: 30px; font-weight: 700; letter-spacing: -0.02em; color: #1f1a17; line-height: 1.1; }
+.tile-spot { margin-top: 4px !important; font-weight: 600; color: #1f1a17; }
+.tile-note { font-size: 13px; color: #94887d; }
+.st-key-tile_windiest_spot { background: linear-gradient(150deg, #f98a3f 0%, #e8590c 60%, #d9480f 100%); }
+.st-key-tile_windiest_spot .tile-label, .st-key-tile_windiest_spot .tile-value,
+.st-key-tile_windiest_spot .tile-spot { color: #fff; }
+.st-key-tile_windiest_spot .tile-note { color: rgba(255, 255, 255, 0.8); }
+
+/* leave room for the theme toggle at the top right */
+.st-key-main h1 { padding-right: 112px; }
+/* The selected resolution reads clearly on top of the grainy background (dark.css has its own colours). */
+.st-key-dl_resolution button[aria-checked="true"] { background-color: #fde6d4 !important; color: #c2410c !important; }

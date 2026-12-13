@@ -13,6 +13,7 @@ const ICON = {
   battery: '<rect width="16" height="10" x="2" y="7" rx="2"/><path d="M22 11v2"/>',
   check: '<circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>',
   off: '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
   arrow: '<path d="M12 20V4M5 11l7-7 7 7"/>',
   chart: '<path d="M7 17V11M12 17V7M17 17v-4"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
@@ -51,7 +52,7 @@ function sparkline(values, w = 120, h = 34, dot = false) {
   const d = pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join("");
   const area = `${d}L${w},${h}L0,${h}Z`;
   return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">
-    <path d="${area}" fill="#1f1a17" opacity="0.06"/><path d="${d}" fill="none" stroke="#1f1a17" stroke-width="1.6" stroke-linejoin="round"/>${
+    <path d="${area}" fill="currentColor" opacity="0.06"/><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>${
     dot ? `<circle class="tip" cx="${pts.at(-1)[0].toFixed(1)}" cy="${pts.at(-1)[1].toFixed(1)}" r="3.4"/>` : ""}</svg>`;
 }
 
@@ -134,7 +135,9 @@ async function createApp(root, component) {
     <aside class="card" aria-live="polite"></aside>
     <div class="zoom"><button type="button" data-z="1" aria-label="Zoom in">${svg(ICON.plus, 18)}</button>
       <button type="button" data-z="-1" aria-label="Zoom out">${svg(ICON.minus, 18)}</button></div>
-    <div class="loading" role="status"><div class="flyer">${mascotHTML(3)}</div><p>Bise is fetching the map</p></div>`;
+    <div class="loading" role="status"><div class="flyer">${mascotHTML(3)}</div><p>Bise is fetching the map</p></div>
+    <button type="button" class="exit" aria-label="Leave the presentation view (Esc)" title="Leave (Esc)">${svg(ICON.close, 22)}</button>
+    <p class="hint" aria-hidden="true">Press Esc or × to leave</p>`;
 
   const { default: maplibregl } = await import(MAPLIBRE);
   const app = { component, data: null, selected: null, markers: {}, html: "" };
@@ -165,6 +168,17 @@ async function createApp(root, component) {
   app.map = map;
   app.lib = maplibregl;
 
+  // presentation view: the × button and Esc leave it
+  app.leave = () => {
+    if (!app.full) return;
+    app.intro?.cancel();
+    app.leftAt = app.data?.intro;          // ignore a late refresh that still says "present"
+    setFull(app, false);
+    app.component.setTriggerValue("exit", true);
+  };
+  hero.querySelector(".exit").addEventListener("click", app.leave);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && app.full) { e.preventDefault(); app.leave(); } });
+
   hero.querySelectorAll(".zoom button").forEach((b) =>
     b.addEventListener("click", () => map.easeTo({ zoom: map.getZoom() + Number(b.dataset.z), duration: 250 })));
 
@@ -184,10 +198,10 @@ const narrow = (app) => window.innerWidth <= 1000;
 // the zoom buttons shrink together (CSS zoom, --k) so the page is not cramped. 1440 x 900 gives k = 1.
 const clamp = (lo, v, hi) => Math.min(hi, Math.max(lo, v));
 function fitScreen(app) {
-  const small = narrow(app);
-  const show = app.data?.present;          // presentation view: taller map, everything about a fifth larger
-  const h = clamp(400, window.innerHeight - (show ? 130 : 205), 1000);
-  app.k = small ? 1 : clamp(0.6, Math.min(h / 695, window.innerWidth / 1440) * (show ? 1.18 : 1), 1.45);
+  const full = app.full;                   // presentation view: the whole window, everything a fifth larger
+  const small = narrow(app) && !full;
+  const h = full ? window.innerHeight : clamp(400, window.innerHeight - 205, 1000);
+  app.k = small ? 1 : clamp(0.6, Math.min(h / 695, window.innerWidth / 1440) * (full ? 1.18 : 1), 1.45);
   app.hero.style.setProperty("--k", app.k.toFixed(3));
   app.hero.style.height = small ? "" : `${h}px`;
   app.map.resize();
@@ -205,13 +219,33 @@ function fitAll(app) {
   app.map.fitBounds(b, { padding: pad, maxZoom: 17.2, duration: 0 });
 }
 
+// The presentation view: the map fills the window, above the rail and everything else.
+function setFull(app, on) {
+  if (app.full === on) return;
+  app.full = on;
+  const host = app.root.host || app.root;
+  host.classList.toggle("full", on);
+  app.hero.classList.toggle("full", on);
+  document.documentElement.style.overflow = on ? "hidden" : "";
+  if (on) app.map.cooperativeGestures.disable(); else app.map.cooperativeGestures.enable();   // scroll zooms
+  app.autoFit = true;                      // show every sensor again in the new size
+  fitScreen(app);
+}
+
 function render(app) {
   const { data, map, lib } = app;
   const hero = app.root.querySelector(".hero");
   const sensors = data.sensors;
-  if (app.present !== data.present) {
-    app.present = data.present;
-    fitScreen(app);
+  const want = Boolean(data.present) && app.leftAt !== data.intro;
+  if (want !== Boolean(app.full)) {
+    setFull(app, want);
+    const played = sessionStorage.getItem("uwsn-intro");
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (want && data.intro && String(data.intro) !== played && !still && typeof playIntro === "function") {
+      sessionStorage.setItem("uwsn-intro", String(data.intro));
+      hero.classList.add("waiting");       // the hint waits until the intro has gone
+      app.intro = playIntro({ dark: Boolean(data.dark), onDone: () => { app.intro = null; hero.classList.remove("waiting"); } });
+    }
   }
   if (!sensors.find((s) => s.id === app.selected)) app.selected = sensors[0]?.id;
   const sel = sensors.find((s) => s.id === app.selected);
@@ -273,6 +307,7 @@ function render(app) {
 
 export default function (component) {
   const { data, parentElement } = component;
+  (parentElement.host || parentElement).classList.toggle("dark", Boolean(data?.dark));   // dark theme (common.is_dark)
   const root = parentElement;
   if (!root.__hero) {
     root.__hero = createApp(root, component).then((app) => {

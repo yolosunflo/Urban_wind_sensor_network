@@ -1,4 +1,6 @@
-# Dashboard theme: light and orange, matching the final presentation. Warm paper ground, white fills,
+# Dashboard theme: light and orange (matching the final presentation), and a dark and orange twin.
+# The toggle at the top right of the page switches between them (uwsn/dashboard/theme_toggle).
+# Light: warm paper ground, white fills,
 # warm near-black ink, Bise-orange buttons, the system font (SF on Apple devices, Inter elsewhere).
 # Orange marks three things: the light in the background, buttons, and the "hot and still" signal.
 # Applies when streamlit is run from server/. Page-level details are in uwsn/dashboard/style.css.
@@ -10,7 +12,6 @@ toolbarMode = "minimal"
 enableStaticServing = true      # serves uwsn/dashboard/static/, where uploaded sensor photos are kept
 
 [theme]
-base = "light"
 font = "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Helvetica Neue', sans-serif"
 headingFont = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Helvetica Neue', sans-serif"
 codeFont = "'SF Mono', ui-monospace, Menlo, monospace"
@@ -26,6 +27,7 @@ linkUnderline = false
 paddingTop = "1.25rem"
 paddingBottom = "3rem"
 
+[theme.light]
 primaryColor = "#E8590C"
 backgroundColor = "#FBF7F2"
 secondaryBackgroundColor = "#FFFFFF"
@@ -46,3 +48,25 @@ chartSequentialColors = ["#FFF4EA", "#FFE3CC", "#FFCDA3", "#FFB27A", "#FF9750", 
 dataframeBorderColor = "#EFE6DD"
 dataframeHeaderBackgroundColor = "#F7F1EA"
 dataframeHeaderTextColor = "#6F645B"
+
+[theme.dark]
+primaryColor = "#F97B2B"
+backgroundColor = "#14100D"
+secondaryBackgroundColor = "#221B16"
+codeBackgroundColor = "#1E1813"
+textColor = "#F5EDE6"
+linkColor = "#7AB8FF"
+borderColor = "#3A2E26"
+codeTextColor = "#F5EDE6"
+greenColor = "#4CD07A"
+redColor = "#FF5A5F"
+yellowColor = "#FFB547"
+orangeColor = "#F97B2B"
+blueColor = "#7AB8FF"
+violetColor = "#C79BE8"
+grayColor = "#A89A8E"
+chartCategoricalColors = ["#F97B2B", "#5AA2E8", "#3CC5B4", "#C27BA8", "#F2B24A", "#E8DCD2", "#C9A27E", "#FF6B7A"]
+chartSequentialColors = ["#2A1A10", "#3E2312", "#5A2A12", "#7A3311", "#9A3F12", "#C24E12", "#E8590C", "#F98A3F", "#FFB27A", "#FFD9B8"]
+dataframeBorderColor = "#3A2E26"
+dataframeHeaderBackgroundColor = "#2A211B"
+dataframeHeaderTextColor = "#A89A8E"

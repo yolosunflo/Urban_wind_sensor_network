@@ -1,0 +1,73 @@
+/* the little Bise on a chart card, and its speech bubble */
+:host { display: block; }
+.guide {
+  all: unset; box-sizing: border-box; position: relative; display: flex; align-items: center; gap: 8px; cursor: pointer;
+  padding: 3px 12px 3px 3px; border-radius: 999px; background: #fff7f0; border: 1px solid #fbd9c2;
+  font: 500 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Helvetica Neue", Arial, sans-serif;
+  color: #c2410c; transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+.guide:hover { background: #ffeddf; border-color: #f5b68e; }
+.guide:focus-visible { outline: 2px solid #e8590c; outline-offset: 3px; }
+.guide svg {
+  width: 34px; height: 34px; flex: none; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffb27a 0, #f97b2b 45%, #d9480f 100%);
+  box-shadow: 0 4px 10px rgba(232, 89, 12, 0.28);
+}
+.hint { white-space: nowrap; }
+.gust { animation: bob 2.6s ease-in-out infinite; }
+.eyes { transform-box: fill-box; transform-origin: center; animation: blink 4.6s infinite; }
+.streaks path { stroke-dasharray: 8 12; animation: stream 1.2s linear infinite; }
+.streaks path:nth-child(2) { animation-duration: 0.9s; }
+.smile { opacity: 0; transition: opacity 200ms ease; }
+.guide.talking .smile, .guide:hover .smile { opacity: 1; }
+.guide.wave svg { animation: wave 1.4s ease-in-out; transform-origin: 50% 90%; }
+.guide.hop svg { animation: hop 0.5s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes bob { 0%, 100% { transform: translate(0, 0.8px); } 50% { transform: translate(1px, -1.2px); } }
+@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes stream { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
+@keyframes wave { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(-14deg); } 35% { transform: rotate(12deg); }
+  55% { transform: rotate(-8deg); } 75% { transform: rotate(5deg); } }
+@keyframes hop { 0% { transform: none; } 40% { transform: translateY(-4px) scale(1.08); } 100% { transform: none; } }
+
+.bubble {
+  position: fixed; z-index: 1000; box-sizing: border-box; padding: 14px 18px 16px; border-radius: 20px;
+  background: #fff; color: #1f1a17; box-shadow: 0 1px 2px rgba(122, 62, 18, 0.06), 0 18px 48px rgba(60, 30, 8, 0.18);
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased; transform-origin: calc(var(--tail, 300px) + 8px) 0;
+  animation: pop 220ms cubic-bezier(.2, 1.3, .4, 1);
+}
+.bubble[hidden] { display: none; }
+.bubble::before {
+  content: ""; position: absolute; top: -7px; left: var(--tail, 300px); width: 16px; height: 16px;
+  background: #fff; transform: rotate(45deg); border-radius: 3px; box-shadow: -2px -2px 4px rgba(60, 30, 8, 0.07);
+}
+.head { position: relative; display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+.who { font-weight: 600; }
+.title { color: #94887d; font-size: 12px; }
+.x { all: unset; margin-left: auto; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+  cursor: pointer; color: #6f645b; font-size: 20px; line-height: 1; }
+.x:hover { background: #f7f1ea; color: #1f1a17; }
+.x:focus-visible { outline: 2px solid #e8590c; outline-offset: 2px; }
+.label { margin: 10px 0 2px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #c2410c; }
+.how, .now { margin: 0; }
+.now { padding: 9px 12px; margin-top: 4px; border-radius: 14px; background: #f7f1ea; min-height: 1.5em; }
+@keyframes pop { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .gust, .eyes, .streaks path, .guide.wave svg, .guide.hop svg, .bubble { animation: none; }
+}
+@media (max-width: 640px) { .hint { display: none; } .guide { padding: 3px; } }
+
+/* ---------- dark theme */
+:host(.dark) .guide { background: rgba(249, 123, 43, 0.10); border-color: rgba(249, 123, 43, 0.35); color: #ff9a5c; }
+:host(.dark) .guide:hover { background: rgba(249, 123, 43, 0.18); border-color: rgba(249, 123, 43, 0.6); }
+:host(.dark) .bubble {
+  background-color: #1e1712; color: #f5ede6;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.86 0 0 0 0 0.74 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), radial-gradient(ellipse 70% 60% at 100% 100%, rgba(249, 123, 43, 0.14), rgba(249, 123, 43, 0) 100%);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 18px 48px rgba(0, 0, 0, 0.55);
+}
+:host(.dark) .bubble::before { background: #1e1712; box-shadow: -1px -1px 0 rgba(255, 255, 255, 0.07); }
+:host(.dark) .title { color: #a89a8e; }
+:host(.dark) .x { color: #a89a8e; }
+:host(.dark) .x:hover { background: #2a211b; color: #fff; }
+:host(.dark) .label { color: #ff9a5c; }
+:host(.dark) .now { background: #2a211b; }

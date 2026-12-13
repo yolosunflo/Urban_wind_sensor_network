@@ -63,10 +63,14 @@ def page():
             "last_ts": None if pd.isna(newest) else int(newest.timestamp())})
 
     if spots:
-        result = campus_hero(spots, present=st.session_state.get("present", False))
+        result = campus_hero(spots, present=st.session_state.get("present", False),
+                             intro=st.session_state.get("present_intro", 0))
+        if result.exit:                          # Esc or the × button in the presentation view
+            st.session_state.present = False
+            st.rerun()
         if result.open:
             st.session_state.focus_sensor = result.open
-            st.switch_page("app_pages/analysis.py")
+            common.switch_page("app_pages/analysis.py")
     missing = [d for d in ids if d not in [s["id"] for s in spots]]
     if missing:
         st.info(f"Not on the map, no position yet: {', '.join(missing)}. "

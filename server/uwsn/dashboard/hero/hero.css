@@ -234,3 +234,52 @@ h2 {
   .spark-wrap { display: none; }
   .cta { flex: 1; justify-content: space-between; }
 }
+
+/* ---------- dark theme: the card and controls as smoky glass; the aerial map and its pins stay as they are */
+:host(.dark), :host(.dark) .hero {
+  --ink: #f5ede6; --ink-2: #b9ab9f; --ink-3: #8a7d72; --fill: #2a211b; --line: rgba(255, 255, 255, 0.08);
+  --surface: #1a1410; --green: #4cd07a; --orange: #f97b2b;
+  --shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 16px 40px rgba(0, 0, 0, 0.55);
+}
+:host(.dark) .hero { background: #1a1410; }
+:host(.dark) .card {
+  background-color: #1a1410;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.86 0 0 0 0 0.74 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 70% 60% at 100% 100%, rgba(249, 123, 43, 0.14), rgba(249, 123, 43, 0) 100%),
+    radial-gradient(ellipse 60% 55% at 0% 0%, rgba(122, 160, 255, 0.08), rgba(122, 160, 255, 0) 100%),
+    radial-gradient(ellipse 55% 50% at 100% 0%, rgba(255, 170, 110, 0.05), rgba(255, 170, 110, 0) 100%);
+}
+:host(.dark) .stat, :host(.dark) .trace, :host(.dark) .chip { background: rgba(255, 255, 255, 0.03); }
+:host(.dark) .chip.warn { border-color: rgba(249, 123, 43, 0.45); background: rgba(249, 123, 43, 0.10); }
+:host(.dark) .zoom { background: rgba(26, 20, 16, 0.92); }
+:host(.dark) .trace .tip { stroke: #1a1410; }
+:host(.dark) .maplibregl-ctrl-attrib { background: rgba(26, 20, 16, 0.7) !important; color: #a89a8e; }
+:host(.dark) .maplibregl-ctrl-attrib a { color: #a89a8e; }
+.trace .spark { color: var(--ink); }
+:host(.dark) .mk { --ink: #1f1a17; --ink-2: #6f645b; --ink-3: #94887d; --orange: #e8590c; }   /* pins stay light on the aerial map */
+:host(.dark) .loading { background: #1a1410; }
+
+/* ---------- presentation view: the map fills the window (setFull in hero.js) */
+:host(.full) { position: fixed !important; inset: 0 !important; z-index: 100000 !important; width: 100vw !important; height: 100vh !important; }
+.hero.full { border-radius: 0; height: 100vh !important; animation: hero-open 420ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes hero-open { from { opacity: 0; transform: scale(0.985); } to { opacity: 1; transform: none; } }
+.exit {
+  all: unset; box-sizing: border-box; display: none; position: absolute; z-index: 6; top: 20px; right: 20px;
+  width: 48px; height: 48px; border-radius: 999px; place-items: center; cursor: pointer; color: var(--ink);
+  background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: var(--shadow); transition: transform 160ms ease, background 160ms ease;
+}
+.exit:hover { background: #fff; transform: scale(1.06); }
+.exit:active { transform: scale(0.95); }
+.exit:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
+.hero.full .exit { display: grid; }
+.hint {
+  display: none; position: absolute; z-index: 6; bottom: 28px; left: 50%; transform: translateX(-50%); margin: 0;
+  padding: 8px 16px; border-radius: 999px; font: 500 14px/1.2 var(--font); color: #fff; background: rgba(31, 26, 23, 0.72);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); pointer-events: none; opacity: 0;
+}
+.hero.full:not(.waiting) .hint { display: block; animation: hint 3.6s ease 0.3s both; }
+@keyframes hint { 0% { opacity: 0; transform: translate(-50%, 6px); } 12%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
+:host(.dark) .exit { background: rgba(34, 27, 22, 0.88); color: #f5ede6; }
+:host(.dark) .exit:hover { background: #2a211b; }
+@media (prefers-reduced-motion: reduce) { .hero.full, .hero.full .hint { animation: none; } .hero.full .hint { opacity: 1; } }

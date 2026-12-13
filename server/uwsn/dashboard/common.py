@@ -62,20 +62,65 @@ def require_data() -> pd.DataFrame:
     return everything
 
 
-def filter_bar(everything: pd.DataFrame, labels: dict[str, str], prefix: str,
-               extra=None) -> tuple[tuple, date, date]:
+SENSORS_KEY, PERIOD_KEY = "filter_sensors", "filter_period"   # shared by Analysis and Data
+DARK_KEY = "theme_dark"
+
+
+def switch_page(page) -> None:
+    """st.switch_page, keeping the address parameters (the filter, written by filter_bar)."""
+    st.switch_page(page, query_params={k: st.query_params.get_all(k) for k in st.query_params})
+
+
+def is_dark() -> bool:
+    """Is the page showing the dark theme? The theme toggle stores what the browser really shows; until it
+    has, Streamlit's own idea (st.context.theme) is the best guess."""
+    if DARK_KEY in st.session_state:
+        return bool(st.session_state[DARK_KEY])
+    return getattr(st.context.theme, "type", None) == "dark"
+
+
+def _from_address(all_ids: list[str], first_day: date, last_day: date) -> tuple[list[str] | None, tuple | None]:
+    """The filter as written in the address by filter_bar (?sensors=a&sensors=b&period=2026-12-01..2026-12-05)."""
+    ids = [i for i in st.query_params.get_all("sensors") if i in all_ids] or None
+    try:
+        a, b = (date.fromisoformat(x) for x in st.query_params.get("period", "").split(".."))
+        period = (a, b) if a <= b else None
+    except ValueError:
+        period = None
+    return ids, period
+
+
+def filter_bar(everything: pd.DataFrame, labels: dict[str, str], extra=None) -> tuple[tuple, date, date]:
     """Sensors + period, in one row at the top of a page. Returns (ids, first day, day after the last).
-    `extra`: optional function that draws more widgets in the same row."""
+    The choice is shared by every page that shows this bar and kept for the session, so it survives page
+    switches. It is also copied into the address, so it survives the reload of the theme toggle (a new
+    session) and can be shared as a link. `extra`: optional function that draws more widgets in the same row."""
     all_ids = sorted(labels)
     first_day, last_day = everything["ts"].min().date(), everything["ts"].max().date()
-    focus = st.session_state.pop("focus_sensor", None)               # coming from the overview card
+    state = st.session_state
+    # First visit: what the address says, else all sensors and the whole period. Later visits keep what
+    # the user chose, trimmed to sensors and days that still exist.
+    if SENSORS_KEY not in state or PERIOD_KEY not in state:
+        ids, period = _from_address(all_ids, first_day, last_day)
+        state.setdefault(SENSORS_KEY, ids or all_ids)
+        state.setdefault(PERIOD_KEY, period or (first_day, last_day))
+    kept = [i for i in state[SENSORS_KEY] if i in all_ids]
+    state[SENSORS_KEY] = kept or all_ids
+    focus = state.pop("focus_sensor", None)                       # coming from the overview card
+    if focus in all_ids:
+        state[SENSORS_KEY] = [focus]
+    period = tuple(min(max(d, first_day), last_day) for d in state[PERIOD_KEY])
+    state[PERIOD_KEY] = period or (first_day, last_day)
     with st.container(horizontal=True, vertical_alignment="bottom", gap="medium"):
-        selected = st.pills("Sensors", all_ids, selection_mode="multi", key=f"{prefix}_sensors",
-                            default=[focus] if focus in all_ids else all_ids, format_func=labels.get)
-        period = st.date_input("Period", key=f"{prefix}_period", value=(first_day, last_day),
+        selected = st.pills("Sensors", all_ids, selection_mode="multi", key=SENSORS_KEY,
+                            persist_state="session", format_func=labels.get)
+        period = st.date_input("Period", key=PERIOD_KEY, persist_state="session",
                                min_value=first_day, max_value=last_day, format="YYYY-MM-DD", width=240)
         if extra:
             extra()
+    if selected and len(period) == 2:
+        st.query_params["sensors"] = list(selected)
+        st.query_params["period"] = f"{period[0]}..{period[1]}"
     if not selected or len(period) != 2:
         st.info("Select at least one sensor and a start and end date.")
         st.stop()
