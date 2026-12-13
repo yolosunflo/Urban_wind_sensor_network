@@ -37,6 +37,7 @@ function typeOut(el, text) {
 
 export default function (component) {
   const { data, parentElement } = component;
+  (parentElement.host || parentElement).classList.toggle("dark", Boolean(data?.dark));   // dark theme (common.is_dark)
   const btn = parentElement.querySelector(".guide");
   let bubble = parentElement.querySelector(".bubble");
   if (!bubble) {

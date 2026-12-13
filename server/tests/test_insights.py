@@ -65,3 +65,14 @@ def test_charts_build():
     roses = {d: Analyzer(df).wind_rose(d) for d in NAMES}
     fig = charts.wind_rose_figure(roses, NAMES, n_cols=2)
     assert "mostly from NE" in fig.layout.annotations[0].text
+
+
+def test_dark_charts_use_the_dark_palette():
+    df = readings()
+    colors = charts.sensor_color_map(NAMES, dark=True)
+    assert colors["a"] == charts.DARK["sensors"][0]
+    fig = charts.wind_over_time(df, NAMES, colors, dark=True)
+    assert fig.layout.legend.font.color == charts.DARK["ink"]
+    roses = {d: Analyzer(df).wind_rose(d) for d in NAMES}
+    assert "brighter orange" in insights.wind_rose(roses, NAMES, dark=True)["how"]
+    assert charts.wind_rose_figure(roses, NAMES, n_cols=2, dark=True).data

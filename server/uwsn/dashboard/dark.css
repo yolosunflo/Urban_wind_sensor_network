@@ -1,0 +1,53 @@
+/* The dark twin of style.css, added after it when the dark theme is on (app.py). Same design: one arc of
+   orange light with a pale blue hot spot, soft glows and film grain, on warm black instead of paper.
+   Streamlit's own widgets follow [theme.dark] in .streamlit/config.toml; this covers the rest. */
+.stApp {
+  background-color: #110d0a;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.86 0 0 0 0 0.74 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(circle 6.5vmax at calc(112vw - 38.4vmax) calc(128vh - 72.4vmax),
+      rgba(140, 185, 255, 0.55), rgba(255, 150, 80, 0.30) 45%, rgba(255, 150, 80, 0) 100%),
+    radial-gradient(circle 95vmax at 112vw 128vh,
+      rgba(238, 92, 16, 0) 0 80%, rgba(255, 120, 40, 0.22) 84%, rgba(248, 98, 18, 0.95) 89%,
+      rgba(255, 140, 60, 0.45) 92%, rgba(255, 140, 60, 0.12) 96.5%, rgba(255, 140, 60, 0) 100%),
+    radial-gradient(ellipse 55vmax 42vmax at 100% 0%, rgba(255, 120, 40, 0.20), rgba(255, 120, 40, 0) 70%),
+    radial-gradient(ellipse 42vmax 42vmax at 0% 100%, rgba(255, 110, 30, 0.16), rgba(255, 110, 30, 0) 70%);
+}
+[data-testid="stCaptionContainer"] { color: #a89a8e; }
+
+/* the rail: smoky glass buttons */
+.st-key-rail button {
+  border-color: rgba(255, 255, 255, 0.07); color: #f5ede6;
+  background-color: #1e1712;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.86 0 0 0 0 0.74 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 70% 60% at 100% 100%, rgba(249, 123, 43, 0.16), rgba(249, 123, 43, 0) 100%),
+    radial-gradient(ellipse 60% 55% at 0% 0%, rgba(122, 160, 255, 0.10), rgba(122, 160, 255, 0) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 20px rgba(0, 0, 0, 0.40);
+}
+.st-key-rail button:hover { background-color: #2a2019; border-color: rgba(255, 255, 255, 0.12); color: #fff; }
+.st-key-rail button[kind="primary"] { box-shadow: 0 6px 22px rgba(249, 123, 43, 0.45); }
+
+/* cards, expanders, tiles: dark glass with grain and a warm and a cool glow in the corners */
+[class*="st-key-card_"], [data-testid="stExpander"] details, [data-testid="stDataFrame"] {
+  background-color: #1a1410;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.86 0 0 0 0 0.74 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 70% 60% at 100% 100%, rgba(249, 123, 43, 0.13), rgba(249, 123, 43, 0) 100%),
+    radial-gradient(ellipse 60% 55% at 0% 0%, rgba(122, 160, 255, 0.08), rgba(122, 160, 255, 0) 100%),
+    radial-gradient(ellipse 55% 50% at 100% 0%, rgba(255, 170, 110, 0.06), rgba(255, 170, 110, 0) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 18px 44px rgba(0, 0, 0, 0.45);
+}
+[class*="st-key-tile_"] {
+  background: linear-gradient(160deg, #221a15 0%, #1a1410 100%); border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 30px rgba(0, 0, 0, 0.40);
+}
+.tile-label { color: #ff9a5c; }
+.tile-value, .tile-spot { color: #f5ede6; }
+.tile-note { color: #a89a8e; }
+.st-key-tile_windiest_spot { background: linear-gradient(150deg, #f98a3f 0%, #e8590c 60%, #c2410c 100%); border-color: transparent !important; }
+/* Segmented control and pills sit on the bright orange arc: give them a solid dark base so the text stays readable. */
+.st-key-dl_resolution button, .st-key-filter_sensors button { background-color: rgba(26, 20, 16, 0.92); }
+.st-key-dl_resolution button[aria-checked="true"], .st-key-dl_resolution button[aria-pressed="true"] {
+  background-color: #3a2414 !important; color: #FFB27A !important; }

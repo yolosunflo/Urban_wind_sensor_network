@@ -26,3 +26,12 @@ tr.new td:last-child { box-shadow: inset -2px 2px 0 var(--orange), inset 0 -2px 
 tr.arrive td { animation: arrive 1.6s ease-out; }
 @keyframes arrive { 0% { background: #ffd9bd; } 100% { background: #fff8f2; } }
 @media (prefers-reduced-motion: reduce) { tr.arrive td { animation: none; } }
+
+/* ---------- dark theme */
+:host(.dark) { --ink: #f5ede6; --ink-2: #a89a8e; --line: #33281f; --orange: #f97b2b; }
+:host(.dark) .wrap { background: #1a1410; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 18px 44px rgba(0, 0, 0, 0.45); }
+:host(.dark) th { background: #241c16; }
+:host(.dark) th[title] { text-decoration-color: rgba(168, 154, 142, 0.5); }
+:host(.dark) tr.new td { background: #2a1a10; }
+:host(.dark) tr.arrive td { animation-name: arrive-dark; }
+@keyframes arrive-dark { 0% { background: #6a2e0c; } 100% { background: #2a1a10; } }

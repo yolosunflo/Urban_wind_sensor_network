@@ -13,10 +13,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))      # so "import u
 
 import streamlit as st                                             # noqa: E402
 
-from uwsn.dashboard import mascot                                  # noqa: E402
+from uwsn.dashboard import common, mascot, theme_toggle            # noqa: E402
 
 st.set_page_config(page_title="Campus wind", page_icon=mascot.icon(), layout="wide")
 st.html(f"<style>{(Path(__file__).parent / 'style.css').read_text()}</style>")
+if common.is_dark():                           # the dark twin: same mesh, grain and orange, on warm black
+    st.html(f"<style>{(Path(__file__).parent / 'dark.css').read_text()}</style>")
 
 HERE = Path(__file__).parent
 PAGES = [
@@ -37,11 +39,12 @@ with st.container(horizontal=True, gap="large", key="frame"):
             here = page.title == current.title
             if st.button(page.icon, key=f"nav_{page.title.lower()}", help=page.title,
                          type="primary" if here else "secondary") and not here:
-                st.switch_page(page)
+                common.switch_page(page)
         present = st.session_state.get("present", False)
         if st.button(":material/slideshow:", key="nav_present", type="primary" if present else "secondary",
                      help="Presentation view: larger map and numbers, without the small print"):
             st.session_state.present = not present
             st.rerun()
+        theme_toggle.toggle(["/" + p.url_path for p in PAGES])
     with st.container(key="main"):
         current.run()

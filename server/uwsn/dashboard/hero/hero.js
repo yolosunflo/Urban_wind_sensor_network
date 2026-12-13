@@ -51,7 +51,7 @@ function sparkline(values, w = 120, h = 34, dot = false) {
   const d = pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join("");
   const area = `${d}L${w},${h}L0,${h}Z`;
   return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">
-    <path d="${area}" fill="#1f1a17" opacity="0.06"/><path d="${d}" fill="none" stroke="#1f1a17" stroke-width="1.6" stroke-linejoin="round"/>${
+    <path d="${area}" fill="currentColor" opacity="0.06"/><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>${
     dot ? `<circle class="tip" cx="${pts.at(-1)[0].toFixed(1)}" cy="${pts.at(-1)[1].toFixed(1)}" r="3.4"/>` : ""}</svg>`;
 }
 
@@ -273,6 +273,7 @@ function render(app) {
 
 export default function (component) {
   const { data, parentElement } = component;
+  (parentElement.host || parentElement).classList.toggle("dark", Boolean(data?.dark));   // dark theme (common.is_dark)
   const root = parentElement;
   if (!root.__hero) {
     root.__hero = createApp(root, component).then((app) => {

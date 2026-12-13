@@ -66,7 +66,7 @@ def page():
         result = campus_hero(spots, present=st.session_state.get("present", False))
         if result.open:
             st.session_state.focus_sensor = result.open
-            st.switch_page("app_pages/analysis.py")
+            common.switch_page("app_pages/analysis.py")
     missing = [d for d in ids if d not in [s["id"] for s in spots]]
     if missing:
         st.info(f"Not on the map, no position yet: {', '.join(missing)}. "

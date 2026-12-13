@@ -86,7 +86,7 @@ def logo(*, key: str = "bise"):
     conf = bise_chat.settings()
     chat = st.session_state.setdefault("bise_chat", {"history": [], "reply": None})
     result = _COMPONENT(
-        data={"night": is_night(), "qa": snap["qa"], "newest": snap["newest"],
+        data={"night": is_night(), "dark": common.is_dark(), "qa": snap["qa"], "newest": snap["newest"],
               "llm": conf.model.split("/")[-1] if conf else None, "reply": chat["reply"]},
         key=key, height=52, on_ask_change=lambda: None)
 
@@ -114,6 +114,6 @@ _GUIDE = st.components.v2.component(
 )
 def guide(key: str, title: str, text: dict) -> None:
     """A small Bise for a chart card. `text`: {"how": ..., "now": ...} from insights.py."""
-    _GUIDE(data={"title": title, "how": text.get("how", ""), "now": text.get("now", "")},
+    _GUIDE(data={"title": title, "dark": common.is_dark(), "how": text.get("how", ""), "now": text.get("now", "")},
            key=f"guide_{key}", height=40, width="content")
 

@@ -116,9 +116,9 @@ def dominant(rose: pd.DataFrame) -> tuple[str, float]:
     return sector_name(by.idxmax()), float(by.max())
 
 
-def wind_rose(roses: dict[str, pd.DataFrame], names: dict[str, str]) -> dict:
+def wind_rose(roses: dict[str, pd.DataFrame], names: dict[str, str], dark: bool = False) -> dict:
     how = ("Each petal points to where the wind comes from, like a compass: up is north. A longer petal "
-           "means the wind blows from there more often, and darker orange means stronger wind.")
+           f"means the wind blows from there more often, and {'brighter' if dark else 'darker'} orange means stronger wind.")
     parts = []
     for dev, rose in roses.items():
         if rose["count"].sum() == 0:

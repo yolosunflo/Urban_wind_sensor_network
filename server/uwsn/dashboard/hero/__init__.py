@@ -6,6 +6,8 @@ from pathlib import Path
 
 import streamlit as st
 
+from uwsn.dashboard import common
+
 _HERE = Path(__file__).parent
 _COMPONENT = st.components.v2.component(
     "uwsn_campus_hero",
@@ -17,5 +19,5 @@ _COMPONENT = st.components.v2.component(
 
 def campus_hero(spots: list[dict], *, present: bool = False, key: str = "hero", height: int = 680):
     """Show the hero. `.open` of the result is a device_id for one run when "Open analysis" is pressed."""
-    return _COMPONENT(data={"sensors": spots, "height": height, "present": present}, key=key, height=height,
+    return _COMPONENT(data={"sensors": spots, "height": height, "present": present, "dark": common.is_dark()}, key=key, height=height,
                       on_open_change=lambda: None)

@@ -6,6 +6,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 
 export default function (component) {
   const { data, parentElement } = component;
+  (parentElement.host || parentElement).classList.toggle("dark", Boolean(data?.dark));   // dark theme (common.is_dark)
   const wrap = parentElement.querySelector(".wrap");
   if (!data || !wrap) return;
   const state = wrap.__state || (wrap.__state = { seen: null, fresh: new Set(), head: "" });

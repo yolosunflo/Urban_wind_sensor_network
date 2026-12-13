@@ -8,7 +8,8 @@ from uwsn.models import TEMP_FAULT_MASK
 
 everything = common.require_data()
 labels = common.names(sorted(everything["device_id"].unique()), common.load_sensors())
-colors = charts.sensor_color_map(labels)
+dark = common.is_dark()
+colors = charts.sensor_color_map(labels, dark)
 
 st.title("Analysis")
 ids, start, end = common.filter_bar(everything, labels)
@@ -37,23 +38,23 @@ with st.container(horizontal=True, gap="medium", key="glance"):
 
 with st.container(border=True, key="card_wind"):
     card_header("wind", "Wind over time", insights.wind_over_time(series, labels))
-    st.plotly_chart(charts.wind_over_time(series, labels, colors), key="wind",
+    st.plotly_chart(charts.wind_over_time(series, labels, colors, dark), key="wind",
                     alt="Mean wind speed over time for each sensor, over calm, breezy and windy bands",
                     config={"displayModeBar": False})
 
 with st.container(border=True, key="card_hours"):
     card_header("hours", "A typical day", insights.hour_of_day(data.by_hour_of_day(hourly), labels))
-    st.plotly_chart(charts.hour_of_day(data.by_hour_of_day(hourly), labels, colors), key="hours",
+    st.plotly_chart(charts.hour_of_day(data.by_hour_of_day(hourly), labels, colors, dark), key="hours",
                     alt="Mean wind speed by hour of the day for each sensor", config={"displayModeBar": False})
 
 with st.container(border=True, key="card_temp"):
     card_header("temp", "Temperature", insights.temperature(series, labels))
-    st.plotly_chart(charts.temperature(series, labels, colors), key="temp",
+    st.plotly_chart(charts.temperature(series, labels, colors, dark), key="temp",
                     alt="Air temperature over time for each sensor", config={"displayModeBar": False})
 
 with st.container(border=True, key="card_roses"):
     roses = {d: Analyzer(df).wind_rose(d) for d in ids if (df["device_id"] == d).any()}
-    card_header("roses", "Where the wind comes from", insights.wind_rose(roses, labels))
-    st.plotly_chart(charts.wind_rose_figure(roses, labels, n_cols=min(len(roses), 3)), key="roses",
+    card_header("roses", "Where the wind comes from", insights.wind_rose(roses, labels, dark))
+    st.plotly_chart(charts.wind_rose_figure(roses, labels, n_cols=min(len(roses), 3), dark=dark), key="roses",
                     alt="How often the wind comes from each direction, for each sensor",
                     config={"displayModeBar": False})

@@ -84,6 +84,7 @@ function thinking(log) {
 
 export default function (component) {
   const { data, parentElement, setTriggerValue } = component;
+  (parentElement.host || parentElement).classList.toggle("dark", Boolean(data?.dark));   // dark theme (common.is_dark)
   const logo = parentElement.querySelector(".bise-logo");
   const night = Boolean(data?.night);
   logo.classList.toggle("night", night);

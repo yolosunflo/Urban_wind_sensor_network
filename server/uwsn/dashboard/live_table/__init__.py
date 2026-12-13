@@ -10,6 +10,8 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+from uwsn.dashboard import common
+
 _HERE = Path(__file__).parent
 _COMPONENT = st.components.v2.component(
     "uwsn_live_table",
@@ -50,4 +52,4 @@ def rows_for_table(messages: pd.DataFrame) -> list[dict]:
 
 def live_table(messages: pd.DataFrame, *, height: int = 620, key: str = "live_table"):
     columns = [{"label": label, "help": help_, "num": fmt is not None} for _, label, help_, fmt in COLUMNS]
-    return _COMPONENT(data={"columns": columns, "rows": rows_for_table(messages)}, key=key, height=height)
+    return _COMPONENT(data={"columns": columns, "rows": rows_for_table(messages), "dark": common.is_dark()}, key=key, height=height)

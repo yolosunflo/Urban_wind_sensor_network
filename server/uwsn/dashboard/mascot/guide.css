@@ -56,3 +56,18 @@
   .gust, .eyes, .streaks path, .guide.wave svg, .guide.hop svg, .bubble { animation: none; }
 }
 @media (max-width: 640px) { .hint { display: none; } .guide { padding: 3px; } }
+
+/* ---------- dark theme */
+:host(.dark) .guide { background: rgba(249, 123, 43, 0.10); border-color: rgba(249, 123, 43, 0.35); color: #ff9a5c; }
+:host(.dark) .guide:hover { background: rgba(249, 123, 43, 0.18); border-color: rgba(249, 123, 43, 0.6); }
+:host(.dark) .bubble {
+  background-color: #1e1712; color: #f5ede6;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.86 0 0 0 0 0.74 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), radial-gradient(ellipse 70% 60% at 100% 100%, rgba(249, 123, 43, 0.14), rgba(249, 123, 43, 0) 100%);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 18px 48px rgba(0, 0, 0, 0.55);
+}
+:host(.dark) .bubble::before { background: #1e1712; box-shadow: -1px -1px 0 rgba(255, 255, 255, 0.07); }
+:host(.dark) .title { color: #a89a8e; }
+:host(.dark) .x { color: #a89a8e; }
+:host(.dark) .x:hover { background: #2a211b; color: #fff; }
+:host(.dark) .label { color: #ff9a5c; }
+:host(.dark) .now { background: #2a211b; }

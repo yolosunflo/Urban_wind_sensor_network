@@ -130,3 +130,6 @@ h2, h3 { letter-spacing: -0.02em; }
 .st-key-tile_windiest_spot .tile-label, .st-key-tile_windiest_spot .tile-value,
 .st-key-tile_windiest_spot .tile-spot { color: #fff; }
 .st-key-tile_windiest_spot .tile-note { color: rgba(255, 255, 255, 0.8); }
+
+/* leave room for the theme toggle at the top right */
+.st-key-main h1 { padding-right: 112px; }

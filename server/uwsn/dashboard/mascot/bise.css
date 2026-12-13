@@ -118,3 +118,25 @@ svg { display: block; width: 52px; height: 52px; }
 @media print { .nudge { display: none; } }
 .nudge.below { transform: none; animation: none; }
 .nudge.below::before { left: 20px; top: -5px; margin-top: 0; }
+
+/* ---------- dark theme: the chat as smoky glass */
+:host(.dark) .chat {
+  background-color: #1e1712; color: #f5ede6;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.86 0 0 0 0 0.74 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), radial-gradient(ellipse 70% 60% at 100% 100%, rgba(249, 123, 43, 0.14), rgba(249, 123, 43, 0) 100%);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 18px 48px rgba(0, 0, 0, 0.55);
+}
+:host(.dark) .chat::before { background: #1e1712; box-shadow: -1px 1px 0 rgba(255, 255, 255, 0.07); }
+:host(.dark) .sub { color: #a89a8e; }
+:host(.dark) .x { color: #a89a8e; }
+:host(.dark) .x:hover { background: #2a211b; color: #fff; }
+:host(.dark) .msg.bise { background: #2a211b; }
+:host(.dark) .msg.oops { background: #3a2016; color: #ffb48a; }
+:host(.dark) .typing i { background: #6f645b; }
+:host(.dark) .qs { border-top-color: #3a2e26; }
+:host(.dark) .q { background: transparent; border-color: rgba(249, 123, 43, 0.40); color: #ff9a5c; }
+:host(.dark) .q:hover { background: #e8590c; border-color: #e8590c; color: #fff; }
+:host(.dark) .off { background: #2a211b; color: #a89a8e; }
+:host(.dark) .off code { background: #14100d; color: #f5ede6; }
+:host(.dark) .ask input { background: #14100d; border-color: #3a2e26; color: #f5ede6; }
+:host(.dark) .ask input::placeholder { color: #8a7d72; }
+:host(.dark) .bise-logo:focus-visible { outline-color: #f5ede6; }
