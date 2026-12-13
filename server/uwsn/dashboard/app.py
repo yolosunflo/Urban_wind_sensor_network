@@ -7,6 +7,7 @@
 Pages live in uwsn/dashboard/app_pages/, what they share in common.py, the page styling in style.css.
 """
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))      # so "import uwsn" works
@@ -42,8 +43,12 @@ with st.container(horizontal=True, gap="large", key="frame"):
                 common.switch_page(page)
         present = st.session_state.get("present", False)
         if st.button(":material/slideshow:", key="nav_present", type="primary" if present else "secondary",
-                     help="Presentation view: larger map and numbers, without the small print"):
+                     help="Presentation view: the campus map full screen (Esc leaves it)"):
             st.session_state.present = not present
+            if not present:                      # a new number plays the intro once, on the Overview map
+                st.session_state.present_intro = time.time_ns() // 1_000_000   # unique, even after a reload
+                if current.title != "Overview":
+                    common.switch_page(PAGES[0])
             st.rerun()
         theme_toggle.toggle(["/" + p.url_path for p in PAGES])
     with st.container(key="main"):

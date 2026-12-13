@@ -8,7 +8,7 @@
   /* layers, top first: grain, hot spot, arc, two soft glows.
      The grain is a background layer on purpose: an overlay with a blend mode stops the map from drawing. */
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.22 0 0 0 0 0.08 0 0 0 0.34 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.22 0 0 0 0 0.08 0 0 0 0.62 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
     radial-gradient(circle 6.5vmax at calc(112vw - 38.4vmax) calc(128vh - 72.4vmax),
       rgba(190, 220, 255, 0.85), rgba(255, 236, 224, 0.7) 45%, rgba(255, 236, 224, 0) 100%),
     radial-gradient(circle 95vmax at 112vw 128vh,
@@ -133,3 +133,5 @@ h2, h3 { letter-spacing: -0.02em; }
 
 /* leave room for the theme toggle at the top right */
 .st-key-main h1 { padding-right: 112px; }
+/* The selected resolution reads clearly on top of the grainy background (dark.css has its own colours). */
+.st-key-dl_resolution button[aria-checked="true"] { background-color: #fde6d4 !important; color: #c2410c !important; }
