@@ -10,7 +10,8 @@ from plotly.subplots import make_subplots
 
 # One colour per sensor, the same in every chart (Apple system colours).
 SENSOR_COLORS = ["#0071E3", "#FF9500", "#34C759", "#AF52DE", "#FF2D55", "#5AC8FA", "#8E8E93", "#A2845E"]
-SPEED_SCALE = [[0.0, "#DCEBFC"], [0.25, "#8BBBF4"], [0.5, "#2F7FE3"], [0.75, "#005BB8"], [1.0, "#002A5C"]]
+SPEED_SCALE = [[0.0, "#FFE3CC"], [0.25, "#FFB27A"], [0.5, "#F97B2B"], [0.75, "#C2410C"], [1.0, "#6E2205"]]
+_CLEAR = dict(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")   # the glass card shows through
 _LEGEND = dict(orientation="h", y=1.04, yanchor="bottom", x=0)
 
 
@@ -29,7 +30,7 @@ def wind_and_temperature(series: pd.DataFrame, names: dict[str, str], colors: di
                 hovertemplate=f"{names[dev]}: %{{y:.1f}} {unit}<extra></extra>"), row=row, col=1)
     fig.update_yaxes(title_text="Wind (m/s)", rangemode="tozero", row=1, col=1)
     fig.update_yaxes(title_text="Temperature (°C)", row=2, col=1)
-    fig.update_layout(height=520, margin=dict(l=0, r=0, t=10, b=0), hovermode="x", legend=_LEGEND)
+    fig.update_layout(height=520, margin=dict(l=0, r=0, t=10, b=0), hovermode="x", legend=_LEGEND, **_CLEAR)
     return fig
 
 
@@ -42,7 +43,7 @@ def hour_of_day(cycle: pd.DataFrame, names: dict[str, str], colors: dict[str, st
                                  hovertemplate=f"{names[dev]}: %{{y:.1f}} m/s<extra></extra>"))
     fig.update_xaxes(title_text="Hour of day", dtick=3, range=[0, 23])
     fig.update_yaxes(title_text="Wind (m/s)", rangemode="tozero")
-    fig.update_layout(height=340, margin=dict(l=0, r=0, t=10, b=0), hovermode="x unified", legend=_LEGEND)
+    fig.update_layout(height=340, margin=dict(l=0, r=0, t=10, b=0), hovermode="x unified", legend=_LEGEND, **_CLEAR)
     return fig
 
 
@@ -72,11 +73,13 @@ def wind_rose_figure(roses: dict[str, pd.DataFrame], titles: dict[str, str], n_c
     polar = dict(
         angularaxis=dict(direction="clockwise", rotation=90, tickmode="array",
                          tickvals=[0, 90, 180, 270], ticktext=["N", "E", "S", "W"]),
-        radialaxis=dict(range=[0, rmax], ticksuffix="%", angle=45, tickangle=45, showline=False),
+        radialaxis=dict(range=[0, rmax], ticksuffix="%", angle=45, tickangle=45, showline=False,
+                        tickvals=list(range(5, int(rmax) + 1, 5)),
+                        ticktext=[f"{v}%" for v in range(5, int(rmax) + 1, 5)]),      # no "0%" on top of the centre
         bgcolor="rgba(0,0,0,0)", hole=0.04)
     fig.update_layout(**{f"polar{'' if i == 0 else i + 1}": polar for i in range(len(ids))})
-    fig.update_layout(height=row_height * n_rows + 40, margin=dict(l=20, r=20, t=40, b=0),
+    fig.update_layout(height=row_height * n_rows + 70, margin=dict(l=20, r=20, t=70, b=0),
                       legend=dict(orientation="h", y=-0.02, yanchor="top", x=0.5, xanchor="center",
-                                  title=dict(text="Wind speed")))
-    fig.update_annotations(font_size=13)
+                                  title=dict(text="Wind speed")), **_CLEAR)
+    fig.update_annotations(font=dict(size=15, color="#1F1A17"), yshift=30)      # the sensor name sits clear above the "N"
     return fig

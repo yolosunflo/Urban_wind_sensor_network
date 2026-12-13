@@ -1,0 +1,100 @@
+/* Bise in the icon rail: white gust on an orange orb, and the chat it opens. */
+.bise-logo {
+  all: unset; display: block; width: 52px; height: 52px; border-radius: 50%; cursor: pointer; overflow: hidden;
+  background: radial-gradient(circle at 35% 30%, #ffb27a 0, #f97b2b 45%, #d9480f 100%);
+  box-shadow: 0 6px 18px rgba(232, 89, 12, 0.35);
+  transition: transform 160ms ease;
+}
+.bise-logo:hover { transform: scale(1.05); }
+.bise-logo:focus-visible { outline: 2px solid #1f1a17; outline-offset: 3px; }
+.bise-logo.night { background: radial-gradient(circle at 35% 30%, #5a4a40 0, #33291f 55%, #1f1a17 100%); box-shadow: 0 6px 18px rgba(31, 26, 23, 0.35); }
+svg { display: block; width: 52px; height: 52px; }
+.gust { animation: bob 2.6s ease-in-out infinite; }
+.eyes { transform-box: fill-box; transform-origin: center; animation: blink 4.2s infinite; }
+.streaks path { stroke-dasharray: 10 14; animation: stream 1.3s linear infinite; }
+.streaks path:nth-child(2) { animation-duration: 1s; }
+.streaks path:nth-child(3) { animation-duration: 1.6s; }
+/* night: asleep under a moon */
+.night .gust { animation: doze 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.zz { font: 700 8px -apple-system, "Helvetica Neue", Arial, sans-serif; fill: #ffd9b8; animation: zz 2.8s ease-in-out infinite; }
+.zz.b { animation-delay: 1.4s; }
+/* a small hop when clicked */
+.bise-logo.hop { animation: hop 0.55s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes bob { 0%, 100% { transform: translate(0, 0.8px); } 50% { transform: translate(1px, -1.2px); } }
+@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes stream { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+@keyframes doze { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+@keyframes zz { 0% { opacity: 0; transform: translate(0, 3px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translate(3px, -5px); } }
+@keyframes hop { 0% { transform: none; } 35% { transform: translateY(-5px) scale(1.06); } 100% { transform: none; } }
+
+/* ---------- the chat next to Bise. position: fixed, so the narrow rail does not clip it */
+.chat {
+  position: fixed; z-index: 1000; box-sizing: border-box; max-height: min(520px, calc(100vh - 40px));
+  display: flex; flex-direction: column; border-radius: 22px; overflow: visible;
+  background-color: #fff;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.36 0 0 0 0 0.27 0 0 0 0 0.2 0 0 0 0.2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 70% 60% at 100% 100%, rgba(255, 232, 216, 0.75), rgba(255, 232, 216, 0) 100%);
+  background-size: 220px 220px, auto; background-repeat: repeat, no-repeat;
+  box-shadow: 0 1px 2px rgba(122, 62, 18, 0.06), 0 18px 48px rgba(60, 30, 8, 0.18);
+  font: 14px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", Arial, sans-serif;
+  color: #1f1a17; -webkit-font-smoothing: antialiased;
+  transform-origin: 0 24px; animation: pop 220ms cubic-bezier(.2, 1.3, .4, 1);
+}
+.chat[hidden] { display: none; }
+.chat::before {                                   /* the bubble's tail, pointing at Bise */
+  content: ""; position: absolute; left: -7px; top: 26px; width: 16px; height: 16px; background: #fff;
+  transform: rotate(45deg); border-radius: 3px; box-shadow: -3px 3px 6px rgba(60, 30, 8, 0.06);
+}
+.chat.below { transform-origin: 30px 0; }
+.chat.below::before { left: 30px; top: -7px; }
+.top { position: relative; display: flex; align-items: baseline; gap: 8px; padding: 14px 16px 6px 18px; }
+.who { font-weight: 600; letter-spacing: -0.01em; }
+.sub { color: #94887d; font-size: 12px; }
+.x {
+  all: unset; margin-left: auto; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+  cursor: pointer; color: #6f645b; font-size: 20px; line-height: 1;
+}
+.x:hover { background: #f7f1ea; color: #1f1a17; }
+.log { position: relative; overflow-y: auto; padding: 4px 16px 8px; display: flex; flex-direction: column; gap: 8px; }
+.msg { max-width: 88%; padding: 9px 13px; border-radius: 16px; white-space: pre-wrap; }
+.msg.bise { align-self: flex-start; background: #f7f1ea; border-bottom-left-radius: 6px; }
+.msg.me {
+  align-self: flex-end; color: #fff; border-bottom-right-radius: 6px;
+  background: linear-gradient(135deg, #f98a3f 0%, #e8590c 60%, #d9480f 100%);
+}
+.typing { display: flex; gap: 4px; padding: 13px 14px; }
+.typing i { width: 7px; height: 7px; border-radius: 50%; background: #c9b8a8; animation: dot 1s infinite; }
+.typing i:nth-child(2) { animation-delay: 0.15s; }
+.typing i:nth-child(3) { animation-delay: 0.3s; }
+.qs { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 8px 16px 16px; border-top: 1px solid #efe6dd; }
+.q {
+  all: unset; box-sizing: border-box; cursor: pointer; padding: 8px 14px; border-radius: 999px;
+  border: 1px solid #f5c9b3; background: #fff; color: #c2410c; font-weight: 500;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.q:hover { background: #e8590c; border-color: #e8590c; color: #fff; }
+.q:focus-visible, .x:focus-visible { outline: 2px solid #e8590c; outline-offset: 2px; }
+.qs.busy .q { opacity: 0.5; pointer-events: none; }
+.msg.oops { color: #8a3b12; background: #fff1e8; }
+/* the free question box (only with a Swiss AI key) */
+.ask { position: relative; display: flex; gap: 8px; padding: 0 16px 16px; margin-top: -6px; }
+.ask[hidden], .off[hidden] { display: none; }
+/* no key on this computer: how to switch the free questions on */
+.off { position: relative; margin: -4px 16px 16px; padding: 10px 12px; border-radius: 14px; background: #f7f1ea; color: #6f645b; font-size: 12.5px; }
+.off code { font: 11.5px "SF Mono", ui-monospace, Menlo, monospace; color: #1f1a17; background: #fff; padding: 1px 5px; border-radius: 6px; }
+.ask input {
+  all: unset; box-sizing: border-box; flex: 1; min-width: 0; height: 40px; padding: 0 14px; border-radius: 999px;
+  background: #fff; border: 1px solid #efe6dd; color: #1f1a17; font: inherit;
+}
+.ask input::placeholder { color: #94887d; }
+.ask input:focus-visible { border-color: #e8590c; box-shadow: 0 0 0 3px rgba(232, 89, 12, 0.15); }
+.ask button {
+  all: unset; cursor: pointer; flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  color: #fff; font-size: 18px; font-weight: 600; background: linear-gradient(135deg, #f98a3f 0%, #e8590c 60%, #d9480f 100%);
+}
+.ask button:focus-visible { outline: 2px solid #e8590c; outline-offset: 2px; }
+.ask.busy { opacity: 0.6; pointer-events: none; }
+@keyframes pop { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
+@keyframes dot { 0%, 100% { opacity: 0.35; transform: none; } 50% { opacity: 1; transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

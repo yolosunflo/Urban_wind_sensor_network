@@ -21,6 +21,27 @@ reed switch + AS5600 + DS18B20                                  calibration down
 | what we must prove, and the status | [`docs/TestPlan.md`](docs/TestPlan.md) → checklists in [`docs/test_procedures.md`](docs/test_procedures.md) |
 | requirements, interfaces / wiring, power budget | [`docs/Requirements.md`](docs/Requirements.md), [`docs/ICD.md`](docs/ICD.md), [`docs/PowBudg.md`](docs/PowBudg.md) |
 
+## Bise's chat (dashboard mascot)
+
+Click Bise, the orange mascot at the top left of the dashboard, to ask about the data. Three preset
+questions always work. Free questions ("Where should I eat my lunch out of the wind?") are answered by
+Apertus, the Swiss AI model, from a summary of the dashboard's data
+([`server/uwsn/dashboard/bise_chat.py`](server/uwsn/dashboard/bise_chat.py)).
+
+Free questions need a Swiss AI API key. For the Friday demo the team uses **Albert's student key**,
+which he shares in the team chat. Questions use his free tokens, so keep it within the team.
+To switch the chat on, on your computer, once:
+
+```bash
+cd server
+python scripts/set_swissai_key.py     # paste the key from the team chat; it is hidden while you type
+```
+
+The script checks the key and saves it in `server/.streamlit/secrets.toml`. That file is in
+`.gitignore`. **Never commit it and never paste the key into code or an issue: this repository is
+public**, and bots collect keys from public repositories within minutes. Without a key the dashboard
+works as before and Bise explains how to switch the chat on. If the key stops working, ask Albert.
+
 ## Folders
 
 | Folder | Content |

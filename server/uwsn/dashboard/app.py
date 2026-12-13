@@ -13,24 +13,35 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))      # so "import u
 
 import streamlit as st                                             # noqa: E402
 
+from uwsn.dashboard import mascot                                  # noqa: E402
+
 st.set_page_config(page_title="Campus wind", page_icon=":material/air:", layout="wide")
 st.html(f"<style>{(Path(__file__).parent / 'style.css').read_text()}</style>")
 
 HERE = Path(__file__).parent
 PAGES = [
     st.Page(HERE / "app_pages/overview.py", title="Overview", icon=":material/map:", default=True),
+    st.Page(HERE / "app_pages/live.py", title="Live", icon=":material/sensors:"),
     st.Page(HERE / "app_pages/analysis.py", title="Analysis", icon=":material/monitoring:"),
     st.Page(HERE / "app_pages/data.py", title="Data", icon=":material/download:"),
 ]
 current = st.navigation(PAGES, position="hidden")
 
+
+if st.session_state.get("present"):          # the status lines and the photo button step aside
+    st.html("<style>.st-key-status, .st-key-photos { display: none !important; }</style>")
 with st.container(horizontal=True, gap="large", key="frame"):
     with st.container(key="rail", width=56, gap="small"):
-        st.html('<div class="logo" role="img" aria-label="Campus wind"></div>')
+        mascot.logo()
         for page in PAGES:
             here = page.title == current.title
             if st.button(page.icon, key=f"nav_{page.title.lower()}", help=page.title,
                          type="primary" if here else "secondary") and not here:
                 st.switch_page(page)
+        present = st.session_state.get("present", False)
+        if st.button(":material/slideshow:", key="nav_present", type="primary" if present else "secondary",
+                     help="Presentation view: larger map and numbers, without the small print"):
+            st.session_state.present = not present
+            st.rerun()
     with st.container(key="main"):
         current.run()

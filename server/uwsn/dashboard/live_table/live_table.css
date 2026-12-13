@@ -1,0 +1,28 @@
+/* Same surface as the dashboard's other tables: white, warm header, thin warm lines. */
+:host { --ink: #1f1a17; --ink-2: #6f645b; --line: #efe6dd; --orange: #e8590c; display: block; }
+.wrap {
+  height: 100%; overflow: auto; border-radius: 16px; background: #fff;
+  box-shadow: 0 1px 2px rgba(122, 62, 18, 0.04), 0 14px 36px rgba(122, 62, 18, 0.10);
+  font: 15px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", Arial, sans-serif;
+  color: var(--ink); -webkit-font-smoothing: antialiased; font-feature-settings: "tnum" 1;
+}
+.wrap:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; }
+th {
+  position: sticky; top: 0; z-index: 1; background: #f7f1ea; color: var(--ink-2);
+  font-weight: 400; text-align: left; white-space: nowrap; padding: 12px 14px; border-bottom: 1px solid var(--line);
+}
+th[title] { text-decoration: underline dotted rgba(111, 100, 91, 0.5); text-underline-offset: 4px; cursor: help; }
+td { padding: 12px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td + td, th + th { border-left: 1px solid var(--line); }
+.num { text-align: right; }
+td.problem { color: var(--orange); white-space: normal; }
+
+/* the newest arrivals: an orange frame, drawn inside the cells so the table does not move */
+tr.new td { box-shadow: inset 0 2px 0 var(--orange), inset 0 -2px 0 var(--orange); background: #fff8f2; }
+tr.new td:first-child { box-shadow: inset 2px 2px 0 var(--orange), inset 0 -2px 0 var(--orange); }
+tr.new td:last-child { box-shadow: inset -2px 2px 0 var(--orange), inset 0 -2px 0 var(--orange); }
+/* ... that flash as they come in */
+tr.arrive td { animation: arrive 1.6s ease-out; }
+@keyframes arrive { 0% { background: #ffd9bd; } 100% { background: #fff8f2; } }
+@media (prefers-reduced-motion: reduce) { tr.arrive td { animation: none; } }
