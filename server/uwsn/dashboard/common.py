@@ -62,17 +62,29 @@ def require_data() -> pd.DataFrame:
     return everything
 
 
-def filter_bar(everything: pd.DataFrame, labels: dict[str, str], prefix: str,
-               extra=None) -> tuple[tuple, date, date]:
+SENSORS_KEY, PERIOD_KEY = "filter_sensors", "filter_period"   # shared by Analysis and Data
+
+
+def filter_bar(everything: pd.DataFrame, labels: dict[str, str], extra=None) -> tuple[tuple, date, date]:
     """Sensors + period, in one row at the top of a page. Returns (ids, first day, day after the last).
-    `extra`: optional function that draws more widgets in the same row."""
+    The choice is shared by every page that shows this bar and survives page switches
+    (persist_state="session"). `extra`: optional function that draws more widgets in the same row."""
     all_ids = sorted(labels)
     first_day, last_day = everything["ts"].min().date(), everything["ts"].max().date()
-    focus = st.session_state.pop("focus_sensor", None)               # coming from the overview card
+    state = st.session_state
+    # First visit: all sensors, the whole period. Later visits keep what the user chose,
+    # trimmed to sensors and days that still exist.
+    kept = [i for i in state.get(SENSORS_KEY, all_ids) if i in all_ids]
+    state[SENSORS_KEY] = kept or all_ids
+    focus = state.pop("focus_sensor", None)                       # coming from the overview card
+    if focus in all_ids:
+        state[SENSORS_KEY] = [focus]
+    period = tuple(min(max(d, first_day), last_day) for d in state.get(PERIOD_KEY, (first_day, last_day)))
+    state[PERIOD_KEY] = period or (first_day, last_day)
     with st.container(horizontal=True, vertical_alignment="bottom", gap="medium"):
-        selected = st.pills("Sensors", all_ids, selection_mode="multi", key=f"{prefix}_sensors",
-                            default=[focus] if focus in all_ids else all_ids, format_func=labels.get)
-        period = st.date_input("Period", key=f"{prefix}_period", value=(first_day, last_day),
+        selected = st.pills("Sensors", all_ids, selection_mode="multi", key=SENSORS_KEY,
+                            persist_state="session", format_func=labels.get)
+        period = st.date_input("Period", key=PERIOD_KEY, persist_state="session",
                                min_value=first_day, max_value=last_day, format="YYYY-MM-DD", width=240)
         if extra:
             extra()

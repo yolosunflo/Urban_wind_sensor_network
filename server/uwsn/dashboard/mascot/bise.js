@@ -121,6 +121,30 @@ export default function (component) {
 
   if (logo.dataset.wired) return;
   logo.dataset.wired = "1";
+
+  // "Ask me" next to Bise until it has been pressed once in this browser tab
+  const ASKED = "uwsn-bise-asked";
+  const seen = () => { try { return sessionStorage.getItem(ASKED) === "1"; } catch { return false; } };
+  const nudge = document.createElement("div");
+  nudge.className = "nudge";
+  nudge.textContent = "Ask me about the wind";
+  nudge.setAttribute("aria-hidden", "true");
+  nudge.hidden = seen();
+  parentElement.appendChild(nudge);
+  const placeNudge = () => {
+    const r = logo.getBoundingClientRect();
+    const below = window.innerWidth <= 760;            // the rail is a row on top: say it underneath
+    nudge.classList.toggle("below", below);
+    nudge.style.left = `${below ? r.left : r.right + 12}px`;
+    nudge.style.top = `${below ? r.bottom + 12 : r.top + r.height / 2}px`;
+  };
+  placeNudge();
+  const dismissNudge = () => {
+    try { sessionStorage.setItem(ASKED, "1"); } catch { /* private mode: it just comes back next time */ }
+    nudge.hidden = true;
+  };
+  window.addEventListener("resize", placeNudge);
+  window.addEventListener("scroll", placeNudge, true);
   const log = chat.querySelector(".log");
   let busy = false;
 
@@ -138,6 +162,7 @@ export default function (component) {
 
   logo.setAttribute("aria-haspopup", "dialog");
   logo.addEventListener("click", () => {
+    dismissNudge();
     logo.classList.remove("hop"); void logo.offsetWidth; logo.classList.add("hop");
     setTimeout(() => logo.classList.remove("hop"), 600);
     chat.hidden ? open() : close();

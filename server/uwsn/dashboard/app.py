@@ -15,7 +15,7 @@ import streamlit as st                                             # noqa: E402
 
 from uwsn.dashboard import mascot                                  # noqa: E402
 
-st.set_page_config(page_title="Campus wind", page_icon=":material/air:", layout="wide")
+st.set_page_config(page_title="Campus wind", page_icon=mascot.icon(), layout="wide")
 st.html(f"<style>{(Path(__file__).parent / 'style.css').read_text()}</style>")
 
 HERE = Path(__file__).parent

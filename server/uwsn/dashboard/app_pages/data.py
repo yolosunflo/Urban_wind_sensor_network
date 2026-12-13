@@ -25,7 +25,7 @@ def options():
                    "The flags column says why. Only for 10-min data.")
 
 
-ids, start, end = common.filter_bar(everything, labels, "dl", extra=options)
+ids, start, end = common.filter_bar(everything, labels, extra=options)
 resolution = st.session_state.get("dl_resolution") or "10 min"
 include_flagged = st.session_state.get("dl_flagged", True)
 
