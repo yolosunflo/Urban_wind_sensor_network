@@ -30,16 +30,32 @@ and the board prints its name at start-up.
 
 `[ OK ]` / `[FAIL]` lines give the result. Board pin names: D10 = PB10, A4 = PB4, A3 = PB3.
 
-| Test | Connect | OK if | If not |
-|---|---|---|---|
-| `test_board` | antenna, USB-C | supply 3.2–3.4 V, counter keeps going | nothing printed: protection still on; garbage: no `-b 9600` |
-| `test_radio` | antenna, gateway green in TTN | `[ OK ] join`, one message per minute in TTN *Live data* | first join may fail, it retries; TTN *Resets join nonces* |
-| `test_i2c` | AS5600 on SDA / SCL | `0x36` found | SDA/SCL swapped, no 3V3 |
-| `test_temperature` | DS18B20: DATA on D10 + 4.7 kΩ to 3V3 | room temperature, rises when held | `not found`: wiring, resistor |
-| `test_as5600` | AS5600 + vane magnet | `magnet OK`, angle smooth 0–360° | magnet too far / close / off-centre |
-| `test_reed` | reed switch A4 → GND | one turn = one pulse per magnet | double pulses: raise `REED_DEBOUNCE_US` |
-| `test_battery` | divider on A3 | within 0.05 V of a multimeter | fix `BATTERY_DIVIDER` in `config.h` |
-| `test_bench` | everything | one CSV line per second (`pio device monitor > bench.csv`) | — |
+| Test | Connect | OK if | If not |Done ? 
+|---|---|---|---|---|
+| `test_board` | antenna, USB-C | supply 3.2–3.4 V, counter keeps going | nothing printed: protection still on; garbage: no `-b 9600` |    |
+| `test_radio` | antenna, gateway green in TTN | `[ OK ] join`, one message per minute in TTN *Live data* | first join may fail, it retries; TTN *Resets join nonces* |    |
+| `test_i2c` | AS5600 on SDA / SCL | `0x36` found | SDA/SCL swapped, no 3V3 |    |
+| `test_temperature` | DS18B20: DATA on D10 + 4.7 kΩ to 3V3 | room temperature, rises when held | `not found`: wiring, resistor |  ok  |
+| `test_as5600` | AS5600 + vane magnet | `magnet OK`, angle smooth 0–360° | magnet too far / close / off-centre | ok   |
+| `test_reed` | reed switch A4 → GND | one turn = one pulse per magnet | double pulses: raise `REED_DEBOUNCE_US` |  ok  |
+| `test_battery` | divider on A3 | within 0.05 V of a multimeter | fix `BATTERY_DIVIDER` in `config.h` |    |
+| `test_bench` | everything | one CSV line per second (`pio device monitor > bench.csv`) | — |    |
+
+full integration tests : 
+1. test one full device soldered together with the gateaway, check :
+   a. speed detected every ..: the speed detected correct with the real anemometer 
+   b. direction detected every.. : check that we can do a full cercle 
+   c. temperature detected every .. : check with the real anemometer the true temperature
+   d. mechanics : check that the full prototype is stable, accrochable
+   e. vent min et max detecté :
+     min : prendre fan et s eloigner petit a petit voir vitesse real avec anemometre et verif que detecté
+     max: rapprocher le fan le plus possible avec vitesse max et voir si detecté si tt est detecté tourner le truc le plus vite possible et voir la max obtenue 
+
+3. 2 devices: solder another device:
+     a. do the alone tests of 1 to check that the device is working well
+     b. connect the 2 devices with the gateaway and check that we receive the informations of both et que valeur recap des 2 sont logiques--> limer la part ou est le AS5600
+     
+   
 
 Then the real firmware: `pio run -e node -t upload`. For a message every minute instead of
 10, set `WINDOW_S 60` / `BURST_S 30` in `config.h` and `window_s = 60` in
