@@ -1,7 +1,9 @@
 #include "Transport.h"
 #include "config.h"
 // Keys (JOIN_EUI, DEV_EUI, APP_KEY) and NODE_ID are in config.h. Shown in the build output:
-#if NODE_ID == 2
+#if NODE_ID == 1
+#pragma message "UWSN: this build joins TTN as node-1"
+#elif NODE_ID == 2
 #pragma message "UWSN: this build joins TTN as node-2"
 #elif NODE_ID == 3
 #pragma message "UWSN: this build joins TTN as node-3"

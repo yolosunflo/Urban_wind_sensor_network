@@ -39,7 +39,8 @@ class Settings:
     calib_temp_lsb_c: float = 0.01       # C
 
     # Validation thresholds
-    window_s: int = 30 if MODE == "demo" else 600   # interval between uplinks: MUST match WINDOW_S in config.h
+    # interval between uplinks: MUST match WINDOW_S in config.h. UWSN_WINDOW_S=30 for a demo-flashed node in live mode
+    window_s: int = int(os.getenv("UWSN_WINDOW_S", 30 if MODE == "demo" else 600))
     max_speed_ms: float = 60.0
     max_jump_ms: float = 15.0      # spike threshold between consecutive windows
     temp_min_c: float = -20.0

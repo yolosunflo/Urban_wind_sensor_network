@@ -2,11 +2,16 @@
 #include <stdint.h>
 
 // ---- Which board are you about to flash? (the ONLY line to change between boards) ----
-#define NODE_ID            2      // 2 = node-2, 3 = node-3 (TTN end device names)
+#define NODE_ID            3      // 1 = node-1, 2 = node-2, 3 = node-3 (TTN end device names)
 
 // ---- LoRaWAN keys (TTN: uwsn-app -> End devices -> node-x -> Overview) ----
 static const uint64_t JOIN_EUI = 0x526973696E674846;   // also called AppEUI, same for all our nodes
-#if NODE_ID == 2
+#if NODE_ID == 1
+#define NODE_NAME          "node-1"
+static const uint64_t DEV_EUI  = 0x2CF7F12082603FE6;
+static const uint8_t  APP_KEY[] = { 0xB2, 0x2E, 0xF6, 0x96, 0x74, 0x03, 0x97, 0x5E,
+                                    0x60, 0x51, 0xED, 0xD7, 0xEE, 0xEC, 0xBA, 0x6F };
+#elif NODE_ID == 2
 #define NODE_NAME          "node-2"
 static const uint64_t DEV_EUI  = 0x2CF7F12082600606;
 static const uint8_t  APP_KEY[] = { 0x66, 0x0E, 0xF7, 0xB4, 0x0F, 0xA0, 0xA4, 0x6C,
@@ -17,7 +22,7 @@ static const uint64_t DEV_EUI  = 0x2CF7F12082600704;
 static const uint8_t  APP_KEY[] = { 0xB4, 0x8A, 0xD5, 0xD0, 0xBD, 0xE5, 0x91, 0x8F,
                                     0xB3, 0x1E, 0xA1, 0x97, 0x3C, 0x5E, 0x71, 0x05 };
 #else
-#error "NODE_ID must be 2 or 3 (config.h). New node: register it in TTN, add a branch here."
+#error "NODE_ID must be 1, 2 or 3 (config.h). New node: register it in TTN, add a branch here."
 #endif
 // LoRaWAN 1.0.x: the network key is the same as APP_KEY (see Transport.cpp)
 
@@ -55,13 +60,13 @@ static const uint8_t  APP_KEY[] = { 0xB4, 0x8A, 0xD5, 0xD0, 0xBD, 0xE5, 0x91, 0x
 // ---- Demo mode (presentations) ----
 // 1 = one uplink every 30 s, so the dashboard moves while we talk. Server: UWSN_MODE=demo.
 // 0 = normal 10-min windows. Do NOT leave a node in demo mode for hours (TTN fair use).
-#define DEMO_MODE          0
+#define DEMO_MODE          1
 
 // ---- Sampling / aggregation (only these numbers are typed by hand) ----
 #define SAMPLE_PERIOD_MS   1000   // internal sampling at 1 Hz
 #if DEMO_MODE
-#define WINDOW_S           30     // MUST match window_s in server/uwsn/config.py (UWSN_MODE=demo)
-#define BURST_S            25
+#define WINDOW_S           20     // MUST match window_s on the server (UWSN_WINDOW_S=20)
+#define BURST_S            15     // 15 samples: leaves ~5 s for the LoRaWAN send + RX windows
 #else
 #define WINDOW_S           600    // one uplink per window (MUST match window_s in server/uwsn/config.py)
 #define BURST_S            300    // how long we sample inside a window (<= WINDOW_S, saves battery)
@@ -119,7 +124,11 @@ static_assert(SAMPLES_PER_BURST <= 65535, "sample counters are uint16");
 // VDD on 3V3, GND, DATA on PIN_TEMP_ONEWIRE + 4.7 kOhm pull-up between DATA and 3V3.
 #define TEMP_RESOLUTION_BITS  10
 #define TEMP_CONVERSION_MS    188     // max conversion time at 10 bits
+#if DEMO_MODE
+#define TEMP_SAMPLE_EVERY_N   5       // short burst: still 3 temperature reads per window
+#else
 #define TEMP_SAMPLE_EVERY_N   10      // read temperature every N wind samples (it changes slowly)
+#endif
 #define TEMP_MIN_C           -20.0f
 #define TEMP_MAX_C            60.0f
 static_assert(TEMP_RESOLUTION_BITS >= 9 && TEMP_RESOLUTION_BITS <= 12, "DS18B20: 9 to 12 bits");
@@ -128,9 +137,9 @@ static_assert(TEMP_CONVERSION_MS < SAMPLE_PERIOD_MS, "a temperature read must fi
 // ---- Stuck-sensor detection (TBD: tune with field data) ----
 #define STUCK_MIN_SPEED_MS   1.0f   // above this speed the vane always moves a little
 #define STUCK_DIR_TOL_DEG    1.0f   // smaller change = vane did not move
-#if DEMO_MODE                       // only 25 samples per window: scaled down
-#define STUCK_VANE_N         20
-#define STUCK_CUPS_MOVES     10
+#if DEMO_MODE                       // only 15 samples per window: scaled down
+#define STUCK_VANE_N         10
+#define STUCK_CUPS_MOVES     5
 #else
 #define STUCK_VANE_N         120    // windy samples in a row with a frozen vane -> vane stuck
 #define STUCK_CUPS_MOVES     60     // vane moved this often in a window with 0 m/s the whole time -> cups/reed stuck
