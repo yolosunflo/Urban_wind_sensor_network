@@ -17,7 +17,7 @@ class Settings:
     DATABASES = {
         "fake":  "fake.sqlite",    # the fake data that doesn't evolve
         "live":  "live.sqlite",    # live tests with the Wio
-        "demo":  "demo.sqlite",    # presentations: node flashed with DEMO_MODE 1 (one uplink / 30 s)
+        "demo":  "demo.sqlite",    # presentations: node flashed with DEMO_MODE 1 (one uplink / 15 s)
         "final": "final.sqlite",   # the real measurements at the end
     }
     db_path: str = DATABASES[MODE]
@@ -39,8 +39,8 @@ class Settings:
     calib_temp_lsb_c: float = 0.01       # C
 
     # Validation thresholds
-    # interval between uplinks: MUST match WINDOW_S in config.h. UWSN_WINDOW_S=30 for a demo-flashed node in live mode
-    window_s: int = int(os.getenv("UWSN_WINDOW_S", 30 if MODE == "demo" else 600))
+    # interval between uplinks: MUST match WINDOW_S in config.h. UWSN_WINDOW_S=15 for a demo-flashed node in live mode
+    window_s: int = int(os.getenv("UWSN_WINDOW_S", 15 if MODE == "demo" else 600))
     max_speed_ms: float = 60.0
     max_jump_ms: float = 15.0      # spike threshold between consecutive windows
     temp_min_c: float = -20.0

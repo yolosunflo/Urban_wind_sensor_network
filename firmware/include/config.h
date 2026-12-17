@@ -62,15 +62,15 @@ static const uint8_t  APP_KEY[] = { 0xB4, 0x8A, 0xD5, 0xD0, 0xBD, 0xE5, 0x91, 0x
 #define USE_DEEP_SLEEP     0
 
 // ---- Demo mode (presentations) ----
-// 1 = one uplink every 30 s, so the dashboard moves while we talk. Server: UWSN_MODE=demo.
+// 1 = one uplink every 15 s, so the dashboard moves while we talk. Server: UWSN_MODE=demo.
 // 0 = normal 10-min windows. Do NOT leave a node in demo mode for hours (TTN fair use).
 #define DEMO_MODE          1
 
 // ---- Sampling / aggregation (only these numbers are typed by hand) ----
 #define SAMPLE_PERIOD_MS   1000   // internal sampling at 1 Hz
 #if DEMO_MODE
-#define WINDOW_S           20     // MUST match window_s on the server (UWSN_WINDOW_S=20)
-#define BURST_S            15     // 15 samples: leaves ~5 s for the LoRaWAN send + RX windows
+#define WINDOW_S           15     // MUST match window_s on the server (UWSN_MODE=demo, or UWSN_WINDOW_S=15)
+#define BURST_S            9      // 9 samples: the LoRaWAN send + RX windows take ~6 s
 #else
 #define WINDOW_S           600    // one uplink per window (MUST match window_s in server/uwsn/config.py)
 #define BURST_S            300    // how long we sample inside a window (<= WINDOW_S, saves battery)
@@ -117,6 +117,8 @@ static_assert(SAMPLES_PER_BURST <= 65535, "sample counters are uint16");
 #define DOWNLINK_MAX_SIZE    64     // bigger than any command we accept
 #define CMD_SET_CALIB        0x01   // 9 bytes: cmd, gain, speed offset, dir offset, temp offset
 #define CMD_RESET_CALIB      0x02   // 1 byte: back to the defaults
+#define CMD_RESTART_SENSORS  0x03   // 1 byte: look for the sensors again (I2C + 1-Wire), TTN session kept
+#define CMD_REBOOT           0x04   // 1 byte: restart the whole board, like the reset button (joins TTN again)
 #define DOWNLINK_CALIB_SIZE  9
 #define CALIB_GAIN_LSB       0.0001f  // uint16 -> 0 .. 6.5535 m/s per Hz
 #define CALIB_OFFSET_LSB_MS  0.001f   // int16  -> +-32.767 m/s
@@ -141,7 +143,7 @@ static_assert(TEMP_CONVERSION_MS < SAMPLE_PERIOD_MS, "a temperature read must fi
 // ---- Stuck-sensor detection (TBD: tune with field data) ----
 #define STUCK_MIN_SPEED_MS   1.0f   // above this speed the vane always moves a little
 #define STUCK_DIR_TOL_DEG    1.0f   // smaller change = vane did not move
-#if DEMO_MODE                       // only 15 samples per window: scaled down
+#if DEMO_MODE                       // only 9 samples per window: the frozen-vane check never triggers
 #define STUCK_VANE_N         10
 #define STUCK_CUPS_MOVES     5
 #else

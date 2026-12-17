@@ -31,10 +31,36 @@ static Aggregator agg;
 static uint16_t seq = 0;
 
 /**
+ * @brief (Re)starts the I2C bus and looks for the sensors. Called at start-up and by CMD_RESTART_SENSORS.
+ * The radio is not touched: the TTN session stays as it is.
+ */
+static void startSensors() {
+  static bool started = false;
+  if (started) Wire.end();                   // restart: stop the bus first (never before its first begin)
+  started = true;
+  Wire.setSDA(PIN_I2C_SDA);                  // I2C2 of the LoRa-E5 mini
+  Wire.setSCL(PIN_I2C_SCL);
+  if (!sensor.begin())     Serial.println(F("Anemometer not detected"));      // windows will carry Q_SENSOR_FAULT
+  else                     Serial.println(F("Anemometer OK"));
+  if (!tempSensor.begin()) Serial.println(F("Temperature sensor not detected")); // windows will carry Q_TEMP_FAULT
+  else                     Serial.println(F("Temperature sensor OK"));
+}
+
+/**
  * @brief Applies a calibration command from the server and keeps it in flash.
  * The node has no clock: this is the ONLY way its calibration changes.
  */
 static void handleDownlink(const uint8_t* buf, size_t len) {
+  if (len >= 1 && buf[0] == CMD_RESTART_SENSORS) {   // e.g. sensors powered after the battery
+    Serial.println(F("Sensors restart asked by the server"));
+    startSensors();
+    return;
+  }
+  if (len >= 1 && buf[0] == CMD_REBOOT) {
+    Serial.println(F("Reboot asked by the server"));
+    Serial.flush();
+    NVIC_SystemReset();                      // restarts from setup(): sensors detected again, TTN joined again
+  }
 #if ANEMOMETER_TYPE == ANEMO_PULSE
   PulseCalibParams p = calib.get();          // fields the command does not carry are kept
   if (PayloadCodec::decodeCalibration(buf, len, p)) {
@@ -56,14 +82,11 @@ void setup() {
   Serial.println(F("\n=== UWSN " NODE_NAME " ==="));
   Serial.print(F("Window ")); Serial.print(WINDOW_S); Serial.print(F(" s, sampling ")); Serial.print(BURST_S);
   Serial.print(F(" s at ")); Serial.print(1000 / SAMPLE_PERIOD_MS); Serial.println(F(" Hz"));
-  Wire.setSDA(PIN_I2C_SDA);                  // I2C2 of the LoRa-E5 mini
-  Wire.setSCL(PIN_I2C_SCL);
 
 #if ANEMOMETER_TYPE == ANEMO_PULSE
   if (!calib.load()) Serial.println(F("No saved calibration, using defaults"));
 #endif
-  if (!sensor.begin())     Serial.println(F("Anemometer not detected"));      // windows will carry Q_SENSOR_FAULT
-  if (!tempSensor.begin()) Serial.println(F("Temperature sensor not detected")); // windows will carry Q_TEMP_FAULT
+  startSensors();
   power.begin();
   Serial.println(F("Joining TTN..."));
   Serial.println(radio.begin() ? F("Joined") : F("LoRaWAN join failed, retried at each window"));

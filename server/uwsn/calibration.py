@@ -22,6 +22,8 @@ from .config import SETTINGS as S
 
 CMD_SET_CALIB = 0x01      # 9 bytes: command + gain + speed offset + direction offset + temperature offset
 CMD_RESET_CALIB = 0x02    # 1 byte: back to the firmware defaults
+CMD_RESTART_SENSORS = 0x03  # 1 byte: look for the sensors again, TTN session kept (scripts/reboot_node.py)
+CMD_REBOOT = 0x04           # 1 byte: restart the whole board, joins TTN again (scripts/reboot_node.py --full)
 _SET_FMT = ">BHhhh"       # big-endian, see docs/payload_format.md
 MIN_POINTS = 5            # fewer paired points than this: no fit
 
@@ -86,3 +88,13 @@ class CalibrationManager:
     def build_reset_downlink() -> bytes:
         """Command that puts the node back on its default calibration."""
         return bytes([CMD_RESET_CALIB])
+
+    @staticmethod
+    def build_restart_sensors_downlink() -> bytes:
+        """Command that makes the node look for its sensors again, without leaving TTN."""
+        return bytes([CMD_RESTART_SENSORS])
+
+    @staticmethod
+    def build_reboot_downlink() -> bytes:
+        """Command that restarts the node, like pressing its reset button. Its calibration is kept."""
+        return bytes([CMD_REBOOT])
