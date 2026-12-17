@@ -25,7 +25,8 @@ class Pipeline:
             return
         m = self.validator.validate(m)
         self.repo.save_measurement(m)
-        log.info("stored %s seq %d: %.2f m/s (gust %.2f), %.0f deg, %s, %.2f V, rssi %s, flags: %s",
+        log.info("stored %s seq %d: %.2f m/s (gust %.2f), %.0f deg, %s, %s, rssi %s, flags: %s",
                  m.device_id, m.seq, m.mean_speed_ms, m.gust_ms, m.mean_dir_deg,
-                 "no temp" if m.temp_c is None else f"{m.temp_c:.2f} C", m.battery_v,
+                 "no temp" if m.temp_c is None else f"{m.temp_c:.2f} C",
+                 "no battery" if m.battery_v is None else f"{m.battery_v:.2f} V",
                  up.rssi, m.flags.name if m.flags else "OK")

@@ -86,13 +86,13 @@ void PulseAnemometer::powerOn() {
     digitalWrite(powerPin_, HIGH);
     delay(AS5600_STARTUP_MS);
   }
-  pinMode(reedPin_, INPUT_PULLUP);
+  pinMode(reedPin_, REED_ACTIVE_HIGH ? INPUT : INPUT_PULLUP);   // external pull-down, or the internal pull-up
   noInterrupts();
   pulseCount_  = 0;
   lastPulseUs_ = micros();
   interrupts();
   lastReadMs_ = millis();
-  attachInterrupt(digitalPinToInterrupt(reedPin_), onPulse, FALLING);
+  attachInterrupt(digitalPinToInterrupt(reedPin_), onPulse, REED_ACTIVE_HIGH ? RISING : FALLING);   // the edge when the reed closes
 }
 
 void PulseAnemometer::powerOff() {

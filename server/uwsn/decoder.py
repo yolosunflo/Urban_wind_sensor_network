@@ -24,6 +24,8 @@ class PayloadDecoder:
          std, temp, batt, flags) = struct.unpack(_FMT, up.payload[:_SIZE])
         if ver not in self.SUPPORTED_VERSIONS:
             raise ValueError(f"unsupported payload version {ver}")
+        if not S.battery_monitoring:                    # nothing measures the battery on our nodes
+            flags &= ~int(QualityFlag.LOW_BATTERY)
         return Measurement(
             device_id=up.device_id,
             ts=up.received_at,
@@ -33,6 +35,6 @@ class PayloadDecoder:
             mean_dir_deg=direction * S.dir_lsb_deg,
             std_speed_ms=std * S.std_lsb_ms,
             temp_c=None if temp == _TEMP_NA else temp * S.temp_lsb_c,
-            battery_v=S.battery_offset_v + batt * S.battery_lsb_v,
+            battery_v=S.battery_offset_v + batt * S.battery_lsb_v if S.battery_monitoring else None,
             flags=QualityFlag(flags),
         )

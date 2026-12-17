@@ -48,6 +48,9 @@ class Settings:
     max_temp_jump_c: float = 5.0   # max change between two 10-min windows
     stuck_windows: int = 6         # identical values -> sensor stuck
     low_battery_v: float = 3.3
+    # Our nodes have no battery divider on A3 yet: what they send as battery voltage is noise.
+    # False = ignore it everywhere (no voltage, no low-battery flag). True once the divider is wired.
+    battery_monitoring: bool = False
     recalibration_days: int = 180
 
 SETTINGS = Settings()

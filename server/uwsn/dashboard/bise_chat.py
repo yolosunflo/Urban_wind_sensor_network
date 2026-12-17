@@ -15,6 +15,7 @@ from dataclasses import dataclass
 import pandas as pd
 import requests
 
+from uwsn.config import SETTINGS
 from uwsn.dashboard import data
 
 DEFAULT_BASE_URL = "https://api.swissai.svc.cscs.ch/v1"      # Swiss AI platform, OpenAI-compatible
@@ -119,8 +120,9 @@ def build_summary(everything: pd.DataFrame, usable: pd.DataFrame, now: pd.DataFr
 
     lines.append("\nSENSOR HEALTH")
     for dev, h in health.iterrows():
-        lines.append(f"- {names.get(dev, dev)}: {h['status'].lower()}, last message {h['age']}, battery "
-                     f"{_f(h['battery_v'], '{:.2f}')} V{' (LOW)' if h['low_battery'] else ''}.")
+        battery = (f", battery {_f(h['battery_v'], '{:.2f}')} V{' (LOW)' if h['low_battery'] else ''}"
+                   if SETTINGS.battery_monitoring else "")
+        lines.append(f"- {names.get(dev, dev)}: {h['status'].lower()}, last message {h['age']}{battery}.")
     return "\n".join(lines)
 
 

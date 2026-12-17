@@ -8,6 +8,7 @@ import sqlite3
 from datetime import date, datetime
 from typing import Iterable, Optional, Union
 import pandas as pd
+from .config import SETTINGS
 from .models import Measurement, QualityFlag, SensorMeta, Uplink, UNUSABLE_WIND_MASK
 
 # start / end can be an ISO string ("2026-11-01"), a date or a datetime
@@ -105,7 +106,11 @@ class Repository:
         if where:
             sql += " WHERE " + " AND ".join(where)
         sql += " ORDER BY device_id, ts"
-        return pd.read_sql(sql, self._db, params=params, parse_dates={"ts": {"format": "ISO8601", "utc": True}})
+        df = pd.read_sql(sql, self._db, params=params, parse_dates={"ts": {"format": "ISO8601", "utc": True}})
+        if not SETTINGS.battery_monitoring:            # also hides the battery of rows stored before
+            df["battery_v"] = float("nan")
+            df["flags"] = df["flags"] & ~int(QualityFlag.LOW_BATTERY)
+        return df
 
     def load_sensors(self) -> pd.DataFrame:
         return pd.read_sql("SELECT * FROM sensors", self._db)

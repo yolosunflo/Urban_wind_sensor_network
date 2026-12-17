@@ -37,5 +37,5 @@ void loop() {
   LOG.print(F("       "));
   LOG.print(total);
   LOG.print(F("     "));
-  LOG.println(digitalRead(PIN_REED) ? F("open") : F("CLOSED (magnet on the switch)"));
+  LOG.println(digitalRead(PIN_REED) == (REED_ACTIVE_HIGH ? HIGH : LOW) ? F("CLOSED (magnet on the switch)") : F("open"));
 }

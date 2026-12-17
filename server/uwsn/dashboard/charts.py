@@ -201,7 +201,7 @@ def wind_rose_figure(roses: dict[str, pd.DataFrame], titles: dict[str, str], n_c
         if roses[i]["count"].sum() == 0:
             return f"<b>{titles.get(i, i)}</b>"
         sector, share = dominant(roses[i])
-        return f"<b>{titles.get(i, i)}</b><br><span style='font-size:12px;color:{t["muted"]}'>mostly from {sector}</span>"
+        return f"<b>{titles.get(i, i)}</b><br><span style='font-size:12px;color:{t['muted']}'>mostly from {sector}</span>"
 
     fig = make_subplots(rows=n_rows, cols=n_cols, specs=[[{"type": "polar"}] * n_cols] * n_rows,
                         subplot_titles=[title(i) for i in ids],

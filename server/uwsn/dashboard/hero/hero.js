@@ -262,6 +262,7 @@ function render(app) {
       mk = new lib.Marker({ element: el, anchor: "bottom" }).setLngLat([s.lon, s.lat]).addTo(map);
       app.markers[s.id] = mk;
     }
+    mk.setLngLat([s.lon, s.lat]);   // follow a sensor that was moved (register_sensors.py) without reloading
     const el = mk.getElement();
     // classList, not className: MapLibre keeps its own maplibregl-marker class on this element
     el.classList.toggle("on", s.id === app.selected);

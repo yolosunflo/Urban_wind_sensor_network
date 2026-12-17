@@ -2,7 +2,7 @@
 #include <stdint.h>
 
 // ---- Which board are you about to flash? (the ONLY line to change between boards) ----
-#define NODE_ID            3      // 1 = node-1, 2 = node-2, 3 = node-3 (TTN end device names)
+#define NODE_ID            2      // 1 = node-1, 2 = node-2, 3 = node-3 (TTN end device names)
 
 // ---- LoRaWAN keys (TTN: uwsn-app -> End devices -> node-x -> Overview) ----
 static const uint64_t JOIN_EUI = 0x526973696E674846;   // also called AppEUI, same for all our nodes
@@ -37,7 +37,11 @@ static const uint8_t  APP_KEY[] = { 0xB4, 0x8A, 0xD5, 0xD0, 0xBD, 0xE5, 0x91, 0x
 #define PIN_I2C_SDA        PA15   // I2C2, AS5600 only
 #define PIN_I2C_SCL        PB15
 #define PIN_TEMP_ONEWIRE   PB10   // DS18B20 data (1-Wire), marked D10 on the board
-#define PIN_REED           PB4    // marked A4 on the board; reed switch to GND, internal pull-up (any free pin with interrupt)
+#define PIN_REED           PB4    // marked A4 on the board (any free pin with interrupt)
+// How the reed switch is wired (see the team schematic):
+// 1 = reed between 3V3 and the pin, external 10 kOhm pull-down to GND -> pin goes HIGH when the magnet passes
+// 0 = reed between the pin and GND, internal pull-up -> pin goes LOW when the magnet passes
+#define REED_ACTIVE_HIGH   1
 #define PIN_ANEMO_POWER    -1     // AS5600 on the 3V3 rail, not power-gated
 #define PIN_BATTERY_ADC    PB3    // marked A3 on the board; ADC input: battery + -> R1 -> PB3 -> R2 -> GND
 

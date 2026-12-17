@@ -64,7 +64,7 @@ class Measurement:
     mean_dir_deg: float
     std_speed_ms: float
     temp_c: Optional[float]
-    battery_v: float
+    battery_v: Optional[float]      # None when battery monitoring is off (config.py)
     flags: QualityFlag = QualityFlag.OK
 
     @property

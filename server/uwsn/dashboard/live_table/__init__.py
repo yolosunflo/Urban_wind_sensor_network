@@ -10,6 +10,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+from uwsn.config import SETTINGS
 from uwsn.dashboard import common
 
 _HERE = Path(__file__).parent
@@ -33,6 +34,8 @@ COLUMNS = [
     ("battery", "Battery (V)", None, "{:.2f}"),
     ("problem", "Problem", "Quality flags. Empty = all good", None),
 ]
+if not SETTINGS.battery_monitoring:                 # no battery measured on our nodes
+    COLUMNS = [c for c in COLUMNS if c[0] != "battery"]
 
 
 def _cell(value, fmt):
