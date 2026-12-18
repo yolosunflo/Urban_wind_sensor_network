@@ -24,6 +24,8 @@ void Aggregator::add(const WindSample& s) {
   m2_   += d * (s.speed_ms - mean_);
   if (s.speed_ms > maxSpeed_) maxSpeed_ = s.speed_ms;
 
+  if (s.dirMissing) { dirBad_++; return; }   // speed kept; no direction, no vane checks for this sample
+  dirGood_++;
   const float rad = deg_to_rad(s.dir_deg);
   sumSin_ += sinf(rad);
   sumCos_ += cosf(rad);
@@ -46,6 +48,9 @@ WindAggregate Aggregator::compute() const {
 
   float dir = rad_to_deg(atan2f(sumSin_, sumCos_));
   a.meanDir_deg  = dir < 0 ? dir + 360.0f : dir;
+  // No direction if the vane failed on most samples (speed is still sent)
+  a.dirMissing = sample_count > 0 && (dirGood_ == 0 || dirBad_ > (dirGood_ + dirBad_) * SENSOR_FAULT_RATIO);
+  if (a.dirMissing) a.meanDir_deg = 0.0f;
 
   a.stdSpeed_ms = (sample_count > 1) ? sqrtf(m2_ / (sample_count - 1)) : 0.0f;
 

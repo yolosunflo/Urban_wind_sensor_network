@@ -120,7 +120,9 @@ bool PulseAnemometer::read(RawSample& out) {
   out.dtMs    = now - lastReadMs_;
   lastReadMs_ = now;
 
-  return readAngle(out.angleRaw);
+  // Speed and direction are independent: a missing AS5600 (or magnet) only loses the direction.
+  out.angleMissing = !readAngle(out.angleRaw);
+  return true;                               // the reed has no failure we can detect
 }
 
 bool PulseAnemometer::readAngle(uint16_t& angle) {

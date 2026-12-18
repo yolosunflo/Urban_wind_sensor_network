@@ -21,6 +21,7 @@ class QualityFlag(IntFlag):
     # server-only
     MISSING_BEFORE = 1 << 8      # packets lost before this one
     DRIFT_SUSPECTED = 1 << 9     # disagrees with reference station
+    DIR_FAULT = 1 << 10          # the node sent no direction (AS5600 not answering): speed still usable
 
 # Flags that make the WIND values unreliable. Temperature faults are not included on purpose.
 # Kept as a plain int: pandas 3 refuses `column & QualityFlag(...)` (it sees the flag as a list).
@@ -61,7 +62,7 @@ class Measurement:
     seq: int
     mean_speed_ms: float
     gust_ms: float
-    mean_dir_deg: float
+    mean_dir_deg: Optional[float]   # None when the node had no direction (DIR_FAULT)
     std_speed_ms: float
     temp_c: Optional[float]
     battery_v: Optional[float]      # None when battery monitoring is off (config.py)

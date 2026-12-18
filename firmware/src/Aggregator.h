@@ -56,6 +56,7 @@ class Aggregator {
   float mean_ = 0, m2_ = 0;                        // Welford for speed mean/variance
   float maxSpeed_ = 0, tSum_ = 0;
   float sumSin_ = 0, sumCos_ = 0;                  // Vector average for direction
+  uint16_t dirGood_ = 0, dirBad_ = 0;              // samples with / without a direction
   uint16_t tGood_ = 0, tBad_ = 0;                  // nb of good/bad temperature data
 
   // Stuck sensor detection

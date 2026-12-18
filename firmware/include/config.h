@@ -2,7 +2,7 @@
 #include <stdint.h>
 
 // ---- Which board are you about to flash? (the ONLY line to change between boards) ----
-#define NODE_ID            2      // 1 = node-1, 2 = node-2, 3 = node-3 (TTN end device names)
+#define NODE_ID            1      // 1 = node-1, 2 = node-2, 3 = node-3 (TTN end device names)
 
 // ---- LoRaWAN keys (TTN: uwsn-app -> End devices -> node-x -> Overview) ----
 static const uint64_t JOIN_EUI = 0x526973696E674846;   // also called AppEUI, same for all our nodes
@@ -107,6 +107,7 @@ static_assert(SAMPLES_PER_BURST <= 65535, "sample counters are uint16");
 #define UPLINK_PORT        1
 #define SPEED_LSB_MS       0.01f   // uint16 -> 0 .. 655.35 m/s
 #define DIR_LSB_DEG        0.1f    // uint16 -> 0 .. 359.9 deg
+#define DIR_NA             0xFFFF  // meanDir when the window has no direction (AS5600 missing): speed still valid
 #define STD_LSB_MS         0.05f   // uint8  -> 0 .. 12.75 m/s
 #define TEMP_LSB_C         0.01f   // int16  -> -327.68 .. 327.67 C
 #define BATTERY_OFFSET_V   2.0f

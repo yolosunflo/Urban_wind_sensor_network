@@ -131,8 +131,9 @@ void loop() {
   Serial.print(F("seq ")); Serial.print(frame.seq);
   Serial.print(F(": ")); Serial.print(wind_agg.meanSpeed_ms, 2);
   Serial.print(F(" m/s (gust ")); Serial.print(wind_agg.gust_ms, 2);
-  Serial.print(F("), ")); Serial.print(wind_agg.meanDir_deg, 0);
-  Serial.print(F(" deg, "));
+  Serial.print(F("), "));
+  if (wind_agg.dirMissing) Serial.print(F("no direction, "));
+  else { Serial.print(wind_agg.meanDir_deg, 0); Serial.print(F(" deg, ")); }
   if (wind_agg.hasTemp) { Serial.print(wind_agg.meanTemp_c, 2); Serial.print(F(" C")); }
   else Serial.print(F("no temp"));
   Serial.print(F(", ")); Serial.print(power.readBatteryV(), 2);

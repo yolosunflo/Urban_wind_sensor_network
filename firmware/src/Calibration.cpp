@@ -87,7 +87,8 @@ WindSample PulseCalibration::apply(const RawSample& r) const {
   }
 
   // Direction: AS5600 gives 0..4095 for one full turn.
-  s.dir_deg = correctDirection(r.angleRaw * 360.0f / params_.angleCountsPerTurn);
+  s.dirMissing = r.angleMissing;
+  s.dir_deg = s.dirMissing ? 0.0f : correctDirection(r.angleRaw * 360.0f / params_.angleCountsPerTurn);
   return s;
 }
 

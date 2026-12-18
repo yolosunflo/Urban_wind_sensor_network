@@ -59,7 +59,7 @@ class Analyzer:
           frequency    share of all windows of this sensor, in percent (sums to 100)
         """
         d = self.usable()
-        d = d[d["device_id"] == device_id]
+        d = d[(d["device_id"] == device_id) & d["mean_dir_deg"].notna()]   # windows without a direction can't go on a rose
         width = 360 / n_sectors
         labels = [f"{lo:g}-{hi:g} m/s" if np.isfinite(hi) else f">{lo:g} m/s"
                   for lo, hi in zip(speed_bins[:-1], speed_bins[1:])]

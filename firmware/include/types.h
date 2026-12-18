@@ -22,12 +22,14 @@ struct RawSample {
   uint16_t pulses;     // pulse anemometer: pulses counted since the previous sample
   uint16_t dtMs;       // pulse anemometer: time covered by those pulses
   uint16_t angleRaw;   // AS5600 angle, 0..4095
+  bool     angleMissing; // pulse anemometer: AS5600 not answering / no magnet (the speed is still valid)
 };
 
 // Physical values after calibration (float is fine inside the MCU).
 struct WindSample {
   float    speed_ms;
   float    dir_deg;      // 0..360, direction wind comes FROM
+  bool     dirMissing;   // no direction for this sample (the speed is still valid)
   uint32_t tMs;
 };
 
@@ -36,6 +38,7 @@ struct WindAggregate {
   float    meanSpeed_ms;
   float    gust_ms;
   float    meanDir_deg;
+  bool     dirMissing;   // no direction for this window: sent as DIR_NA, the speed is still sent
   float    stdSpeed_ms;
   bool     hasTemp;
   float    meanTemp_c;
@@ -49,7 +52,7 @@ struct UplinkFrame {
   uint16_t seq;
   uint16_t meanSpeed;    // x 0.01 m/s
   uint16_t gust;         // x 0.01 m/s
-  uint16_t meanDir;      // x 0.1 deg
+  uint16_t meanDir;      // x 0.1 deg (DIR_NA = not available)
   uint8_t  stdSpeed;     // x 0.05 m/s
   int16_t  temp;         // x 0.01 C (INT16_MIN = not available)
   uint8_t  battery;      // 2.00 V + 0.01 V * value

@@ -54,3 +54,11 @@ class Settings:
     recalibration_days: int = 180
 
 SETTINGS = Settings()
+
+# Speed calibration applied by the SERVER, for nodes that did not receive their calibration downlink.
+# device_id -> (gain m/s per Hz, offset m/s), same meaning as build_downlink(gain=..., offset_ms=...).
+# Only for nodes still on the default calibration (gain 1, offset 0): if the node later receives the
+# downlink, remove its line here, or the correction is applied twice.
+SERVER_SPEED_CALIBRATION = {
+    "node-2": (2.4233, 2.298),
+}
