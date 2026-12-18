@@ -1,0 +1,4 @@
+device_id,lat,lon,height_m,site_description,installed_at
+node-1,46.5206,6.5683,2,"Piccard, avenue Piccard EPFL",
+node-2,46.5222,6.5661,3,"Métro, station M1 EPFL",2026-12-17
+node-3,46.5215,6.5690,2,"Polydôme, EPFL",2026-12-11
