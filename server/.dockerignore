@@ -1,0 +1,10 @@
+# Kept out of the hosted image. Secrets above all: the Bise chat key stays on your own machine.
+.streamlit/secrets.toml
+.env
+*.sqlite
+*.sqlite-*
+__pycache__/
+.pytest_cache/
+tests/
+.DS_Store
+fly.toml
