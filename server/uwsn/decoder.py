@@ -44,7 +44,7 @@ class PayloadDecoder:
         cal = SERVER_SPEED_CALIBRATION.get(up.device_id)
         if cal:                     # the node sent pulses per second: turn them into m/s here
             gain, offset = cal
-            m.mean_speed_ms = gain * m.mean_speed_ms + offset if m.mean_speed_ms > 0 else 0.0
-            m.gust_ms = gain * m.gust_ms + offset if m.gust_ms > 0 else 0.0
+            m.mean_speed_ms = max(0.0, gain * m.mean_speed_ms + offset) if m.mean_speed_ms > 0 else 0.0
+            m.gust_ms = max(0.0, gain * m.gust_ms + offset) if m.gust_ms > 0 else 0.0   # like the firmware: never < 0
             m.std_speed_ms = gain * m.std_speed_ms
         return m

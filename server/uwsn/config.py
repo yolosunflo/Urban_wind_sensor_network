@@ -60,5 +60,6 @@ SETTINGS = Settings()
 # Only for nodes still on the default calibration (gain 1, offset 0): if the node later receives the
 # downlink, remove its line here, or the correction is applied twice.
 SERVER_SPEED_CALIBRATION = {
+    "node-1": (3.0645, -1.058),
     "node-2": (2.4233, 2.298),
 }
